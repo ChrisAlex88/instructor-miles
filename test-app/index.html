@@ -68,6 +68,8 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
 .code{font:700 20px ui-monospace,Menlo,monospace;letter-spacing:.12em}
 .btn.small{font-size:15px;padding:11px}
 .was{text-decoration:line-through;color:var(--muted);font-size:18px;font-weight:600;margin-right:6px}
+.trial{background:light-dark(#e3f0ff,#1d2b3d);color:light-dark(#0656b0,#9ccaff)!important;border-radius:12px;padding:10px 12px;font-weight:600}
+.trial:empty{display:none}
 .lockicon{font-size:44px;text-align:center;margin-top:30px}
 .lockpanel{text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -78,11 +80,13 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
   <section class="panel" id="planPanel" aria-labelledby="planH">
     <div class="wrap">
       <h1 id="planH">Choose your plan</h1>
+      <p class="trial" id="trialNote"></p>
       <p>Tap the sections you want. Pay monthly. Cancel any time.</p>
       <div id="picks"></div>
       <div class="price" id="price" aria-live="polite"></div>
       <button class="btn" id="buy">Subscribe</button>
       <p class="test" id="testNote">Test mode: no money is taken.</p>
+      <button class="btn quiet" id="endTrial" hidden>Test: end free trial now</button>
       <button class="btn quiet" id="cancel" hidden>Cancel my plan</button>
       <div class="invite">
         <h2>Invite 3 instructors, get all 3 sections for £9.99</h2>
@@ -136,7 +140,18 @@ const ABOUT = {miles:"Work and personal miles, GPS, tax reports", tools:"Diagram
 const TEST_MODE = true;
 function getPlan(){ try{ const p = JSON.parse(localStorage.getItem("vanguard.plan")||"null"); return p && Array.isArray(p.sections) ? p : {sections:[]}; }catch(_){ return {sections:[]}; } }
 function setPlan(p){ try{ localStorage.setItem("vanguard.plan", JSON.stringify(p)); }catch(_){} }
-const unlocked = tab => getPlan().sections.includes(tab);
+// ---- 7 day free trial ----
+// Everything is open for 7 days from the first time the app is opened. After that, only paid sections.
+// TEST_MODE: the start date is kept on this phone only (real trials come from the payment service).
+const TRIAL_DAYS = 7, DAY = 864e5;
+function trialStart(){
+  let t = null; try{ t = +localStorage.getItem("vanguard.trialStart"); }catch(_){}
+  if(!t){ t = Date.now(); try{ localStorage.setItem("vanguard.trialStart", String(t)); }catch(_){} }
+  return t;
+}
+const trialLeft = () => Math.max(0, Math.ceil((trialStart() + TRIAL_DAYS*DAY - Date.now()) / DAY));
+const onTrial = () => trialLeft() > 0 && !getPlan().sections.length;
+const unlocked = tab => onTrial() || getPlan().sections.includes(tab);
 let picked = new Set(getPlan().sections);
 const money = n => "£" + n.toFixed(2);
 // ---- Invite friends ----
@@ -188,6 +203,9 @@ function paintPlan(){
   document.getElementById("cancel").hidden = !have.length;
   document.getElementById("testNote").hidden = !TEST_MODE;
   paintInvite();
+  const d = trialLeft(), tn = document.getElementById("trialNote");
+  tn.textContent = getPlan().sections.length ? "" : d ? "Free trial: " + d + " day" + (d>1?"s":"") + " left. Everything is open." : "Your 7 day free trial has ended.";
+  document.getElementById("endTrial").hidden = !TEST_MODE || !onTrial();
 }
 async function startCheckout(sections){
   if(TEST_MODE) return true;
@@ -200,6 +218,7 @@ document.getElementById("buy").onclick = async () => {
   applyPlan(); location.hash = sections[0];
 };
 document.getElementById("cancel").onclick = () => { setPlan({sections:[]}); picked = new Set(); applyPlan(); paintPlan(); };
+document.getElementById("endTrial").onclick = () => { try{ localStorage.setItem("vanguard.trialStart", String(Date.now() - TRIAL_DAYS*DAY - 1)); }catch(_){} applyPlan(); paintPlan(); };
 document.getElementById("lockBtn").onclick = () => { location.hash = "plan"; };
 // Close any open section that is no longer in the plan.
 function applyPlan(){ for(const k in frames) if(!unlocked(k)){ frames[k].remove(); delete frames[k]; } paintNav(); }
@@ -219,12 +238,12 @@ function show(tab){
   for(const k in frames) frames[k].classList.toggle("on", k===tab);
   planP.classList.toggle("on", tab==="plan");
   lockP.classList.toggle("on", !!locked);
-  if(locked) document.getElementById("lockH").textContent = TITLES[tab];
+  if(locked){ document.getElementById("lockH").textContent = TITLES[tab]; document.getElementById("lockP").textContent = trialLeft() ? "This section is not in your plan yet." : "Your free trial has ended. Pick a plan to keep using " + TITLES[tab] + "."; }
   if(tab==="plan"){ picked = new Set(getPlan().sections); paintPlan(); }
   document.querySelectorAll("nav a").forEach(a=>{ if(a.dataset.tab===tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   try{ localStorage.setItem("vanguard.tab", tab); }catch(_){}
 }
-function fromHash(){ return location.hash.slice(1) || (()=>{ try{ return localStorage.getItem("vanguard.tab"); }catch(_){ return null; } })() || (getPlan().sections[0] || "plan"); }
+function fromHash(){ return location.hash.slice(1) || (()=>{ try{ return localStorage.getItem("vanguard.tab"); }catch(_){ return null; } })() || (onTrial() ? "miles" : getPlan().sections[0] || "plan"); }
 addEventListener("hashchange", ()=>show(fromHash()));
 paintNav();
 show(fromHash());
