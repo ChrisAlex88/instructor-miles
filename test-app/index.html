@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vanguard">
+<title>Vanguard Ultimate Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181c" media="(prefers-color-scheme: dark)">
+<style>
+/* One app, three tools. Each tool is its own page (miles.html, tools.html, routes.html)
+   shown in a frame, so they keep working exactly as they do on their own.
+   Shared "Clean glass" look: Inter, frosted bars, system blue #0a84ff (same tokens in all three pages). */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef0f3,#16181c); --glass:light-dark(rgb(255 255 255/.86),rgb(36 39 44/.86)); --blur:blur(18px) saturate(1.7);
+  --ink:light-dark(#14181d,#eef1f4); --muted:light-dark(#5f6873,#9ba4ae); --line:light-dark(rgb(20 24 29/.1),rgb(255 255 255/.12));
+  --accent:#0a84ff; --spring:cubic-bezier(.2,.9,.25,1.08)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);
+  font:15px/1.3 Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;
+  padding-top:env(safe-area-inset-top,0px);overflow:hidden}
+main{flex:1;position:relative;min-height:0}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:var(--bg)}
+iframe.on{display:block}
+nav{display:flex;justify-content:center;border-top:1px solid var(--line);background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
+  padding:0 6px env(safe-area-inset-bottom,0px)}
+nav a{position:relative;flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px 6px;
+  min-height:58px;color:var(--muted);text-decoration:none;font-size:12px;font-weight:600;
+  -webkit-tap-highlight-color:transparent}
+nav a svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--spring)}
+nav a[aria-current="page"]{color:var(--accent)}
+nav a[aria-current="page"] svg{stroke-width:2.4;transform:translateY(-1px) scale(1.06)}
+nav a:active svg{transform:scale(.9)}
+nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:12px}
+.dot{display:none;width:9px;height:9px;border-radius:50%;background:#e0202a;position:absolute;top:7px;left:calc(50% + 10px);box-shadow:0 0 0 2px var(--bg)}
+.dot.on{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="frames"></main>
+<nav aria-label="Tools">
+  <a href="#miles" data-tab="miles">
+    <span class="dot" id="trackDot" title="GPS tracking is on"></span>
+    <svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.5"/></svg>
+    Miles
+  </a>
+  <a href="#tools" data-tab="tools">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 14l3-4 3 3 4-5"/><path d="M8 21h8"/></svg>
+    Teaching tools
+  </a>
+  <a href="#routes" data-tab="routes">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>
+    Lesson routes
+  </a>
+</nav>
+<script>
+const PAGES = {miles:"miles.html", tools:"tools.html", routes:"routes.html"};
+const TITLES = {miles:"Instructor Miles", tools:"Teaching tools", routes:"Lesson routes"};
+const frames = {};
+// Frames stay loaded once opened, so GPS tracking in Miles keeps going while you look at another tool.
+function show(tab){
+  if(!PAGES[tab]) tab = "miles";
+  if(!frames[tab]){
+    const f = document.createElement("iframe");
+    f.src = PAGES[tab]; f.title = TITLES[tab];
+    f.allow = "geolocation; screen-wake-lock; clipboard-write";
+    document.getElementById("frames").append(f);
+    frames[tab] = f;
+  }
+  for(const k in frames) frames[k].classList.toggle("on", k===tab);
+  document.querySelectorAll("nav a").forEach(a=>{ if(a.dataset.tab===tab) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+  try{ localStorage.setItem("vanguard.tab", tab); }catch(_){}
+}
+function fromHash(){ return location.hash.slice(1) || (()=>{ try{ return localStorage.getItem("vanguard.tab"); }catch(_){ return null; } })() || "miles"; }
+addEventListener("hashchange", ()=>show(fromHash()));
+show(fromHash());
+// Red dot on Miles while a GPS drive is being tracked (Miles keeps it under this key).
+addEventListener("storage", e=>{ if(e.key==="instructorMiles.v1.track") paintDot(); });
+function paintDot(){ try{ document.getElementById("trackDot").classList.toggle("on", !!JSON.parse(localStorage.getItem("instructorMiles.v1.track")||"null")); }catch(_){} }
+paintDot(); setInterval(paintDot, 5000);
+</script>
+</body>
+</html>
