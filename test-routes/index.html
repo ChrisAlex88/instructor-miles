@@ -97,6 +97,16 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .row.sel{background:var(--sel);border-radius:14px;border-color:transparent}
 .pill{display:inline-block;font-size:13px;font-weight:500;padding:1px 9px;border-radius:99px;background:var(--bg);color:var(--ink);margin:4px 4px 0 0;white-space:nowrap}
 .pill.lv{background:var(--blue);color:#fff}
+.spm{width:28px;height:28px;border-radius:50%;border:3px solid #fff;color:#fff;font:800 12px Inter,Arial,sans-serif;display:grid;place-items:center;box-shadow:0 2px 8px rgb(0 0 0/.3);padding:0;cursor:pointer;animation:pop .4s var(--spring) both}
+.spm.on{transform:scale(1.3);box-shadow:0 0 0 5px rgb(10 132 255/.3),0 2px 8px rgb(0 0 0/.3)}
+.sprow{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:14px;transition:background .2s}
+.sprow.sel{background:var(--sel)}
+.sprow .dot{flex:none;width:34px;height:34px;border-radius:50%;color:#fff;font-weight:800;display:grid;place-items:center;margin-top:2px}
+.sprow h3{margin:0;font-size:17px;line-height:1.25}
+.sprow .pc{display:inline-block;font-weight:700;font-size:15px;background:var(--line);border-radius:8px;padding:0 8px;margin:3px 6px 0 0}
+.sprow p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
+.sprow a{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:none;min-height:32px;line-height:32px}
+.sptown{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--mute);text-transform:none}
 .empty{padding:22px 6px;color:var(--mute);text-align:center}
 .clear{border:0;background:var(--bg);border-radius:99px;padding:3px 12px;font-size:14px;margin-left:6px;vertical-align:2px}
 .fchips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
@@ -234,6 +244,7 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" aria-selected="true" data-t="adi">Instructors</button>
       <button class="tab" role="tab" aria-selected="false" data-t="routes">Routes</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="spots">Spots</button>
     </div>
     <div class="hrow">
       <div><h2 id="sTitle">Teaching areas</h2><p id="sSub">Loading…</p></div>
@@ -390,6 +401,29 @@ const cum=a=>{const L=[0];for(let i=1;i<a.length;i++)L.push(L[i-1]+kmLL(a[i-1],a
 const thin=(a,max=400)=>{if(a.length<=max)return a;const k=Math.ceil(a.length/max),o=a.filter((_,i)=>i%k===0);if(o[o.length-1]!==a[a.length-1])o.push(a[a.length-1]);return o};
 const nearIdx=(line,p)=>line.reduce((b,q,i)=>{const d=kmLL(q,p);return d<b[1]?[i,d]:b},[0,1e9])[0];
 // an example so there is always something to play (shown only while nobody has shared a route)
+// Suggested lesson spots (postcodes checked on postcodes.io, December 2026). Levels: B beginner, I intermediate, T test ready.
+const SPOT_LV={B:["Beginner","#34c759"],I:["Intermediate","#ff9f0a"],T:["Test ready","#ff3b30"]};
+const SPOTS=[
+ ["Banbury","Wildmere Industrial Estate","OX16 3JU",52.07396,-1.323988,"B","Wide, quiet roads in the evenings and at weekends. Moving off, stopping and first gear changes."],
+ ["Banbury","Bretch Hill estate","OX16 0NU",52.067728,-1.367483,"B","Quiet estate roads for left turns and parked cars. Bretch Hill itself is good for hill starts."],
+ ["Banbury","Ruscote Avenue","OX16 2NS",52.067873,-1.349595,"I","Used on Banbury test routes. Busy junctions, bus stops and parked cars."],
+ ["Banbury","Horse Fair and Banbury Cross","OX16 0BW",52.060679,-1.33965,"I","Town centre: Banbury Cross roundabout, pedestrian crossings and lane choice."],
+ ["Banbury","Banbury test centre, Ermont Way","OX16 4AE",52.071201,-1.318048,"T","Start test-route practice here. Hennef Way (A422) dual carriageway and its roundabouts are close by."],
+ ["Bicester","Langford Village","OX26 6YF",51.8896,-1.1365,"B","Quiet residential roads. Junctions, turning in the road and parking."],
+ ["Bicester","Bicester Village, Pingle Drive","OX26 6WD",51.891821,-1.155714,"I","Busy roundabouts and traffic lights around the shopping village. Avoid weekend peaks."],
+ ["Bicester","Charbridge Lane","OX26 4SS",51.8976,-1.13,"I","Ring road with roundabouts. Good for roundabout practice and lane discipline."],
+ ["Bicester","A41 at Bicester Park and Ride","OX26 1BT",51.893734,-1.161752,"T","Dual carriageway towards M40 Junction 9. Joining, overtaking and higher speeds."],
+ ["Bloxham","Courtington Lane","OX15 4QX",52.020027,-1.380236,"B","Quiet village lane, also on Banbury test routes. Slow speed control and meeting traffic."],
+ ["Bloxham","High Street (A361)","OX15 4LT",52.021874,-1.374177,"I","Narrow main road through the village with parked cars. Meeting traffic and planning ahead."],
+ ["Bloxham","Tadmarton Road","OX15 4QR",52.0174,-1.3814,"T","Leads out to country roads at the national speed limit. Bends, hills and choosing a safe speed."],
+ ["Chipping Norton","Worcester Road Trading Park","OX7 5XW",51.941175,-1.557578,"B","Quiet in the evenings and at weekends. Moving off and stopping."],
+ ["Chipping Norton","Cotswold Crescent","OX7 5DS",51.935213,-1.545302,"B","Quiet residential roads for turns and parking practice."],
+ ["Chipping Norton","Market Place","OX7 5NA",51.941653,-1.54592,"I","Busy town centre. Parked cars, pedestrians and bay parking."],
+ ["Chipping Norton","West Street","OX7 5EU",51.939005,-1.547067,"I","Narrow street with parked cars on a slope. Hill starts and meeting traffic."],
+ ["Chipping Norton","Burford Road (A361)","OX7 5EB",51.938423,-1.545517,"T","Out of town on the A361 towards Burford. Higher speeds, bends and junctions."]
+];
+let sLevel="",selSpot=-1,spotMarks=[];
+const mapsLink=pc=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(pc);
 const EXAMPLES=[{id:"ex-bloxham",sample:true,title:"Bloxham to Banbury, A361",area:"Banbury",level:"Beginner",mins:20,start:"Bloxham village",
   line:"-1.37300,52.02000;-1.36750,52.02500;-1.36100,52.03100;-1.35400,52.03800;-1.34800,52.04500;-1.34300,52.05200;-1.34050,52.05800;-1.33980,52.06290",
   at:"-1.37300,52.02000;-1.35400,52.03800;-1.33980,52.06290",steps:["Move off in Bloxham","Follow the A361 towards Banbury","Pull up on the left, Banbury centre"],skills:["Country roads","Town centre"],likes:[],createdAt:0}];
@@ -492,6 +526,11 @@ function syncMap(){
       pm=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([+a.lon,+a.lat]).addTo(map);pins.set(key,pm)}
     pm.setLngLat([+a.lon,+a.lat]);pm.getElement().classList.toggle("on",selArea===a.id)}
   for(const [k,m] of pins)if(!keep.has(k)){m.remove();pins.delete(k)}
+  const showSp=tab==="spots"&&!ed&&!rmode&&!drawing;
+  if(showSp&&!spotMarks.length)spotMarks=SPOTS.map((x,i)=>{const el=document.createElement("button");el.className="spm";el.style.background=SPOT_LV[x[5]][1];el.textContent=x[5];
+    el.setAttribute("aria-label",`${x[1]}, ${x[2]}, ${SPOT_LV[x[5]][0]}`);el.addEventListener("click",ev=>{ev.stopPropagation();openSheet(true);focusSpot(i)});
+    return new maplibregl.Marker({element:el}).setLngLat([x[4],x[3]]).addTo(map)});
+  spotMarks.forEach((m,i)=>{const el=m.getElement();el.style.display=showSp&&(!sLevel||SPOTS[i][5]===sLevel)?"":"none";el.classList.toggle("on",i===selSpot)});
   if(tab==="routes"&&!ed&&!rmode&&!drawing){const by={};for(const r of routes){const t=townOfRoute(r);if(t)(by[t[0]]??=[]).push(r)}
     for(const [n,rs] of Object.entries(by)){const el=document.createElement("button");el.className="rc";el.textContent=rs.length;el.setAttribute("aria-label",`${rs.length} route${rs.length===1?"":"s"} in ${n}`);
       el.addEventListener("click",e=>{e.stopPropagation();pickPlace({name:n,lat:T[n][1],lon:T[n][2]})});
@@ -574,7 +613,10 @@ function selectArea(id,move=true){selArea=id;sel=null;$("q").value="";$("qx").cl
 /* ---------- sheet ---------- */
 function openSheet(on){$("sheet").classList.toggle("min",!on)}
 function setTabs(){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab))}
-document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;tab=b.dataset.t;setTabs();renderList();syncMap()});
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;const was=tab;tab=b.dataset.t;setTabs();renderList();syncMap();if(tab==="spots"&&was!=="spots")fitSpots()});
+function fitSpots(){const l=SPOTS.filter(x=>!sLevel||x[5]===sLevel);if(!l.length)return;let w=180,s=90,e=-180,n=-90;for(const x of l){w=Math.min(w,x[4]);e=Math.max(e,x[4]);s=Math.min(s,x[3]);n=Math.max(n,x[3])}fitTo([[w-.02,s-.02],[e+.02,n+.02]])}
+function focusSpot(i){selSpot=i;const x=SPOTS[i];renderList();syncMap();goTo(x[3],x[4],16);
+  requestAnimationFrame(()=>{const r=$("body").querySelector(`[data-sp="${i}"]`);r&&r.scrollIntoView({block:"nearest",behavior:"smooth"})})}
 // drag the handle up or down, or tap it
 {let y0=null,moved=false;const g=$("grab");
   g.addEventListener("pointerdown",e=>{y0=e.clientY;moved=false;g.setPointerCapture(e.pointerId)});
@@ -591,6 +633,7 @@ function renderList(){
   let rs=rList=routes.filter(r=>near(r)&&(!rLevel||r.level===rLevel)&&(!rMine||r.authorId===me)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const clr=sel?`<button class="clear" id="clr">Clear ✕</button>`:"";
   const mine=areas.find(a=>a.authorId===me);
+  $("act").style.display="";
   if(tab==="adi"){
     $("act").textContent=mine?"Edit my area":"Set my area";$("act").className="main";
     $("sTitle").innerHTML=sel?`Who teaches here${clr}`:"Teaching areas";
@@ -601,6 +644,16 @@ function renderList(){
       ${cov.length?`<p>Covers ${esc(cov.slice(0,4).join(", "))}${cov.length>4?"…":""}</p>`:""}${a.note?`<p>${esc(a.note)}</p>`:""}</span>
       <span class="r">${esc(a.miles)} mi<small>${tc?(km(aLL(a),tc)/MI).toFixed(1)+" mi away":"radius"}</small></span></button>`}).join("")
       :`<div class="empty">${sel?"No instructors cover this place yet.":"No teaching areas yet. Tap <b>Set my area</b> to add yours."}</div>`;
+  }else if(tab==="spots"){
+    $("act").style.display="none";
+    const list=SPOTS.map((x,i)=>[x,i]).filter(([x])=>!sLevel||x[5]===sLevel);
+    $("sTitle").textContent="Lesson spots";
+    $("sSub").textContent=`${list.length} places to practise · tap one to see it`;
+    const chip=(lab,on,v)=>`<button class="chip" aria-pressed="${on}" data-sl="${v}">${esc(lab)}</button>`;
+    let town="";
+    $("body").innerHTML=`<div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
+      list.map(([x,i])=>{const [t,name,pc,,,lv,note]=x,[ln,c]=SPOT_LV[lv];const h=t!==town?`<div class="sptown">${esc(t)}</div>`:"";town=t;
+        return h+`<div class="sprow${i===selSpot?" sel":""}" data-sp="${i}" role="button" tabindex="0"><span class="dot" style="background:${c}">${lv}</span><span><h3>${esc(name)}</h3><span class="pc">${esc(pc)}</span><small style="color:${c};font-weight:700">${ln}</small><p>${esc(note)}</p><a href="${mapsLink(pc)}" target="_blank" rel="noopener">Open in Maps</a></span></div>`}).join("");
   }else{
     $("act").textContent="Share a route";$("act").className="main";
     $("sTitle").innerHTML=sel?`Routes near ${esc(sel.name)}${clr}`:"Lesson routes";
@@ -615,6 +668,9 @@ function renderList(){
   setPeek();
 }
 $("body").addEventListener("click",e=>{
+  const sl=e.target.closest("[data-sl]");if(sl){sLevel=sl.dataset.sl;selSpot=-1;renderList();syncMap();return}
+  if(e.target.closest("a"))return;
+  const sp=e.target.closest("[data-sp]");if(sp){focusSpot(+sp.dataset.sp);return}
   const f=e.target.closest("[data-f],[data-m]");if(f){if(f.dataset.m){rMine=!rMine}else{rLevel=f.dataset.f;if(!rLevel)rMine=false}renderList();return}
   const a=e.target.closest("[data-a]");if(a){selectArea(a.dataset.a);return}const r=e.target.closest("[data-r]");if(r)openRoute(r.dataset.r,true)});
 $("act").onclick=()=>tab==="adi"?openEd():newRoute();
