@@ -130,6 +130,7 @@ body.fs .app{display:block;padding:0;max-width:none}
 body.fs .app>header,body.fs .app>footer{display:none}
 body.fs .stage{position:fixed;inset:0;border:0;border-radius:0;padding:0;background:#2b3a2e;display:grid;place-items:center}
 body.fs .wrap{width:min(100vw,calc(100vh*1.4286));width:min(100vw,calc(100dvh*1.4286))}
+@media (orientation:portrait){body.fs .wrap{width:min(100vw,calc(100vh*.7));width:min(100vw,calc(100dvh*.7))}}
 body.fs canvas{border-radius:0}
 body.fs .guide{border-radius:0}
 .fs-btn{position:fixed;z-index:5;width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;display:grid;place-items:center;
@@ -292,6 +293,8 @@ body.fs .guide{border-radius:0}
 <script>
 /* ================= Vanguard Instructor Tools scenes ================= */
 const W=1000,H=700,D=Math.PI/180;
+/* Phone held upright in full-screen mode: the scene is turned a quarter turn so it fills the tall screen. */
+const isPort=()=>document.body.classList.contains("fs")&&innerHeight>innerWidth;
 const C={grass:"#9fbf86",pave:"#d8d4cb",road:"#4b5056",line:"#f3f3ee",kerb:"#b9b4a9",island:"#86ad6c",yellow:"#f2c230",bus:"#a8443c",cyc:"#4f8a5b",hedge:"#5f8a49"};
 let ctx=null;
 function setCtx(c){ctx=c}
@@ -894,7 +897,7 @@ function drawItem(it){
    case"cycle":case"moto":ctx.fillStyle="#222";rr(-3,-l/2,6,l,3);ctx.fill();ctx.fillStyle=it.col||(it.t==="moto"?"#c0392b":"#2e9a54");ctx.beginPath();ctx.ellipse(0,2,9,12,0,0,7);ctx.fill();ctx.fillStyle=it.t==="moto"?"#333":"#f0d2a8";ctx.beginPath();ctx.arc(0,-6,6,0,7);ctx.fill();break;
    case"horse":ctx.fillStyle="#7a4b2a";ctx.beginPath();ctx.ellipse(0,4,10,24,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(0,-24,6,10,0,0,7);ctx.fill();ctx.fillStyle="#f5d000";ctx.beginPath();ctx.arc(0,0,8,0,7);ctx.fill();break;
    case"lights":{ctx.fillStyle="#1e2124";rr(-11,-28,22,56,5);ctx.fill();const on=[[1,0,0],[1,1,0],[0,0,1],[0,1,0]][it.light%4];["#e52b2b","#f6a21a","#2fbf5a"].forEach((c,i)=>{ctx.fillStyle=on[i]?c:"#3a3f44";ctx.beginPath();ctx.arc(0,-17+i*17,6.5,0,7);ctx.fill()});break}
-   case"label":{ctx.font="700 16px system-ui,sans-serif";const tw=ctx.measureText(it.text||"").width;it.lw=tw+20;ctx.fillStyle="rgba(255,255,255,.94)";rr(-it.lw/2,-15,it.lw,30,8);ctx.fill();ctx.strokeStyle="#1c2420";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#1c2420";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(it.text||"",0,1);break}
+   case"label":{if(ctx.canvas===cv&&isPort())ctx.rotate(-Math.PI/2);ctx.font="700 16px system-ui,sans-serif";const tw=ctx.measureText(it.text||"").width;it.lw=tw+20;ctx.fillStyle="rgba(255,255,255,.94)";rr(-it.lw/2,-15,it.lw,30,8);ctx.fill();ctx.strokeStyle="#1c2420";ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle="#1c2420";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(it.text||"",0,1);break}
    default:{const body=it.t==="learner"?"#f7f8f8":it.col||(it.t==="bus"?"#c8392e":it.t==="lorry"?"#2d4f8a":"#8d959c");const sm=it.sim;vehicle(w,l,body,it.t,sm?{sig:sm.sig,brake:sm.brake,rev:sm.rev,blink:anim&&(anim.t%0.8)<0.45}:null);
      if(it.t==="learner"){ctx.fillStyle="#fff";ctx.strokeStyle="#d4202a";ctx.lineWidth=2;ctx.fillRect(-11,-4,22,22);ctx.strokeRect(-11,-4,22,22);ctx.fillStyle="#d4202a";ctx.fillRect(-5,-1,4,15);ctx.fillRect(-5,10,11,4)}}
   }
@@ -918,11 +921,11 @@ function drawLegend(){if(!S.legend.length)return;ctx.save();ctx.font="700 17px s
   S.legend.forEach((l,i)=>{const y=22+i*rh+rh/2;ctx.fillStyle=l.color;rr(28,y-6,22,12,6);ctx.fill();ctx.fillStyle="#1c2420";ctx.textBaseline="middle";ctx.fillText(l.label,60,y+1)});ctx.restore()}
 function draw(){
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;const cw=Math.max(300,Math.round(r.width||1000));
-  const want=Math.round(cw*dpr);if(cv.width!==want){cv.width=want;cv.height=Math.round(want*H/W)}
-  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.setLineDash([]);
+  const PORT=isPort(),want=Math.round(cw*dpr),wantH=Math.round(want*(PORT?W/H:H/W));if(cv.width!==want||cv.height!==wantH){cv.width=want;cv.height=wantH}
+  if(PORT){const s=cv.width/H;ctx.setTransform(0,s,-s,0,cv.width,0)}else ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.setLineDash([]);
   S.scene.draw();S.strokes.forEach(drawStroke);if(cur)drawStroke(cur);
   if(!S.playing)S.items.forEach(drawPath);if(routeDraw)drawPath({path:[{p:routeDraw.p,rev:S.rev}],pc:"#1e5bd6"});
-  S.items.forEach(drawItem);const narrow=(r.width||1000)<700;if(!narrow||draw.force)drawLegend();legendHtml(narrow);
+  S.items.forEach(drawItem);const narrow=PORT||(r.width||1000)<700;if(!narrow||draw.force)drawLegend();legendHtml(narrow);
 }
 function legendHtml(show){const u=$("#legend");if(!u)return;const key=JSON.stringify(S.legend);if(u.dataset.k!==key){u.dataset.k=key;u.innerHTML="";S.legend.forEach(l=>{const i=el("i");i.style.background=l.color;u.append(el("li",{},[i,l.label]))})}u.hidden=!(show&&S.legend.length)}
 
@@ -1054,8 +1057,8 @@ function examples(){
 }
 
 /* ---------- input ---------- */
-function pt(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
-function hit(x,y){for(let i=S.items.length-1;i>=0;i--){const it=S.items[i];let[w,l]=SIZES[it.t];let a=it.a;if(it.t==="label"){w=it.lw||100;l=30;a=0}
+function pt(e){const r=cv.getBoundingClientRect();if(isPort()){const sx=(e.clientX-r.left)*H/r.width,sy=(e.clientY-r.top)*W/r.height;return[sy,H-sx]}return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function hit(x,y){for(let i=S.items.length-1;i>=0;i--){const it=S.items[i];let[w,l]=SIZES[it.t];let a=it.a;if(it.t==="label"){w=it.lw||100;l=30;a=isPort()?-Math.PI/2:0}
   const dx=x-it.x,dy=y-it.y,c=Math.cos(-a),s=Math.sin(-a);const lx=dx*c-dy*s,ly=dx*s+dy*c;if(Math.abs(lx)<=w/2+12&&Math.abs(ly)<=l/2+12)return it}return null}
 function pathEnd(it){if(!it.path)return null;for(let k=it.path.length-1;k>=0;k--)if(it.path[k].p){const p=it.path[k].p;return p[p.length-1]}return null}
 cv.addEventListener("pointerdown",e=>{
@@ -1241,7 +1244,7 @@ const ctxBox=document.createElement("div");ctxBox.id="fs-ctx";
 const legBox=document.createElement("div");legBox.id="fs-legend";
 const scrim=document.createElement("div");scrim.className="fs-scrim";scrim.hidden=true;
 const menu=document.createElement("div");menu.className="fs-menu";menu.hidden=true;menu.setAttribute("role","dialog");menu.setAttribute("aria-label","Menu");
-menu.innerHTML='<div class="fs-head"><h2>Vanguard Instructor Tools</h2><button id="fs-close">Close</button></div><div class="main-tools"></div><p class="fs-tip">Tip: turn your phone sideways for the biggest diagram.</p>';
+menu.innerHTML='<div class="fs-head"><h2>Vanguard Instructor Tools</h2><button id="fs-close">Close</button></div><div class="main-tools"></div>';
 const tools=menu.querySelector(".main-tools");
 // Scene picker, example controls, tool dock, More options, save-name box and hint go in the menu.
 [".scenebar",".showbar",".dock"].forEach(sel=>tools.append(stage.querySelector(sel)));
