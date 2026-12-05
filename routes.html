@@ -961,6 +961,17 @@ async function loadNames(){
   if(!ids.length)return;
   try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";renderList();syncMap()}catch{}
 }
+/* ---------- shared online storage (Firebase) ---------- */
+// Paste the firebaseConfig from the Firebase console here. Left as null, spots stay on this phone.
+const FIREBASE=null;
+const FB_V="10.14.1";
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.append(s)});
+async function firebaseDb(){
+  for(const m of ["app","auth","firestore"])await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}-compat.js`);
+  firebase.initializeApp(FIREBASE);
+  const cred=await firebase.auth().signInAnonymously();
+  return{db:firebase.firestore(),uid:cred.user.uid};
+}
 /* ---------- on-device storage (used when not opened from Claude) ---------- */
 function localDb(){
   const K="lessonRoutes.local.v1";let subs=[];
@@ -978,6 +989,8 @@ function localDb(){
   try{if(window.claude&&claude.use){db=await claude.use("db");user=await claude.use("user")}}catch{}
   if(user){try{me=await user.id()}catch{}}
   // Outside Claude (e.g. the Vanguard app on your own link): keep areas and routes on this device.
+  // Outside Claude with Firebase set up: share spots with every instructor.
+  if((!db||!me)&&FIREBASE){try{const f=await firebaseDb();if(f){db=f.db;me=f.uid;user=null}}catch{}}
   if(!db||!me){db=localDb();user=null;me="me"}
   let first=true;
   db.collection("routes").onSnapshot(snap=>{
