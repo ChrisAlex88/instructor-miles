@@ -196,7 +196,7 @@ function paintPlan(){
   const n = picked.size, have = getPlan().sections;
   const was = priceFor(n) !== PRICES[n] ? '<span class="was">' + money(PRICES[n]) + '</span>' : "";
   document.getElementById("price").innerHTML = n ? was + money(priceFor(n)) + " <small>a month · " + n + " section" + (n>1?"s":"") + "</small>" : "<small>Pick at least one section</small>";
-  const same = have.length === n && have.every(k => picked.has(k));
+  const same = n > 0 && have.length === n && have.every(k => picked.has(k));
   const buy = document.getElementById("buy");
   buy.disabled = !n || same;
   buy.textContent = same ? "This is your plan" : have.length ? "Change my plan" : "Subscribe";
