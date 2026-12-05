@@ -107,6 +107,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sprow p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
 .sprow a{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:none;min-height:32px;line-height:32px}
 .sprow .mine{display:flex;gap:8px;margin-top:4px}.sprow .mine button{border:0;background:none;color:var(--blue);font-weight:600;font-size:14px;min-height:32px;padding:0}
+.tsel{width:100%;min-height:46px;margin:4px 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
 .sptown{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--mute);text-transform:none}
 .empty{padding:22px 6px;color:var(--mute);text-align:center}
 .clear{border:0;background:var(--bg);border-radius:99px;padding:3px 12px;font-size:14px;margin-left:6px;vertical-align:2px}
@@ -436,9 +437,60 @@ const SPOTS=[
  ["Chipping Norton","Cotswold Crescent","OX7 5DS",51.935213,-1.545302,"B","Quiet residential roads for turns and parking practice."],
  ["Chipping Norton","Market Place","OX7 5NA",51.941653,-1.54592,"I","Busy town centre. Parked cars, pedestrians and bay parking."],
  ["Chipping Norton","West Street","OX7 5EU",51.939005,-1.547067,"I","Narrow street with parked cars on a slope. Hill starts and meeting traffic."],
- ["Chipping Norton","Burford Road (A361)","OX7 5EB",51.938423,-1.545517,"T","Out of town on the A361 towards Burford. Higher speeds, bends and junctions."]
+ ["Chipping Norton","Burford Road (A361)","OX7 5EB",51.938423,-1.545517,"T","Out of town on the A361 towards Burford. Higher speeds, bends and junctions."],
+ // within 20 miles of Bloxham (postcodes checked on getthedata.com, ONS data)
+ ["Adderbury", "High Street", "OX17 3LS", 52.015712, -1.313864, "I", "Narrow village street with parked cars. Meeting traffic and giving way."],
+ ["Bicester", "Kingsmere estate, Vespasian Way", "OX26 1BA", 51.885427, -1.188845, "B", "New estate with wide, quiet roads. Moving off, stopping and first junctions."],
+ ["Bodicote", "High Street", "OX15 4BS", 52.037862, -1.330641, "I", "Narrow village street with parked cars, close to Banbury. Planning ahead and passing parked cars."],
+ ["Brackley", "Lark Rise estate", "NN13 6JR", 52.037452, -1.153678, "B", "Quiet modern estate. Turns, junctions and parking."],
+ ["Brackley", "High Street", "NN13 7DW", 52.029472, -1.146422, "I", "Wide market street with parked cars and crossings. Bay parking and busy junctions."],
+ ["Brackley", "Oxford Road by Tesco", "NN13 7EF", 52.023207, -1.149458, "T", "Out to the A43 roundabouts and dual carriageway. Joining at speed and lane choice."],
+ ["Buckingham", "Lace Hill estate, Silk Close", "MK18 7RF", 51.986493, -0.97584, "B", "Quiet new estate. Moving off, stopping and turning in the road."],
+ ["Buckingham", "High Street", "MK18 1NT", 52.001265, -0.985369, "I", "Busy town centre with Market Hill. Pedestrians, crossings and parked cars."],
+ ["Buckingham", "London Road by Tesco", "MK18 1AB", 51.98921, -0.981404, "T", "Leads to the A421 bypass and its roundabouts. Higher speeds and lane discipline."],
+ ["Burford", "High Street (A361)", "OX18 4QA", 51.808333, -1.636085, "I", "Steep hill with parked cars and visitors. Hill starts and clutch control."],
+ ["Charlbury", "Market Street", "OX7 3PL", 51.8729, -1.48292, "I", "Narrow, hilly streets with parked cars. Hill starts and meeting traffic."],
+ ["Cropredy", "Station Road", "OX17 1PP", 52.11403, -1.319425, "B", "Quiet village roads. Slow speed control and first junctions."],
+ ["Daventry", "Royal Oak estate, Lanchester Way", "NN11 8PH", 52.263386, -1.180301, "B", "Industrial estate, quiet in the evenings and at weekends. Moving off and stopping."],
+ ["Daventry", "Sheaf Street, town centre", "NN11 4AB", 52.257014, -1.163951, "I", "Town centre with one-way streets and pedestrians. Lane choice and crossings."],
+ ["Daventry", "London Road", "NN11 4DA", 52.254752, -1.16039, "T", "Main road out to the A45 roundabouts. Busy traffic and higher speeds."],
+ ["Deddington", "Market Place", "OX15 0SE", 51.981449, -1.321842, "I", "Village square on the A4260. Busy junctions, parked cars and bay parking."],
+ ["Enstone", "A44 through Enstone", "OX7 4LQ", 51.911627, -1.447963, "T", "Fast A44 between Chipping Norton and Woodstock. National speed limit, bends and crossroads."],
+ ["Fenny Compton", "Brook Street", "CV47 2YH", 52.168369, -1.391849, "B", "Quiet village streets. First drives, junctions and parked cars."],
+ ["Heyford Park", "Camp Road", "OX25 5HD", 51.938768, -1.262028, "B", "Wide roads on the old air base. Good for first lessons and turns."],
+ ["Hook Norton", "High Street", "OX15 5NF", 51.995974, -1.482232, "I", "Narrow, hilly village roads. Hill starts and meeting traffic."],
+ ["Islip", "High Street", "OX5 2SN", 51.823752, -1.237591, "I", "Narrow village with a tight bridge. Meeting traffic and giving way."],
+ ["Kidlington", "Langford Lane", "OX5 1HT", 51.830986, -1.304046, "B", "Business roads by Oxford Airport, quiet at weekends. Moving off and stopping."],
+ ["Kidlington", "High Street", "OX5 2DH", 51.823227, -1.289163, "I", "Busy shops and crossings. Parked cars, pedestrians and bay parking."],
+ ["Kidlington", "Oxford Road (A4260)", "OX5 1AA", 51.822341, -1.289772, "T", "Out to the Kidlington roundabout and the A34. Busy roundabouts and joining fast roads."],
+ ["Kineton", "Banbury Street", "CV35 0JS", 52.156092, -1.509381, "I", "Village centre with narrow streets. Junctions and parked cars."],
+ ["Kings Sutton", "Astrop Road", "OX17 3PG", 52.02166, -1.272866, "B", "Quiet village roads. Turns, junctions and reversing."],
+ ["Long Compton", "Main Street (A3400)", "CV36 5JJ", 51.995182, -1.581646, "T", "A3400 through the village, then the fast hill towards Chipping Norton. Speed changes and bends."],
+ ["Middle Barton", "Church Lane", "OX7 7BX", 51.926453, -1.362562, "B", "Quiet village lanes. Slow speed control and narrow roads."],
+ ["Middleton Cheney", "Queen Street", "OX17 2NP", 52.072785, -1.274955, "B", "Quiet village streets near the A422. Junctions and parked cars."],
+ ["Moreton-in-Marsh", "High Street (A429)", "GL56 0AF", 51.990814, -1.703452, "I", "Wide high street with parking down the middle. Bay parking and busy traffic."],
+ ["Oxford", "Woodstock Road, Peartree", "OX2 8JW", 51.789492, -1.281273, "T", "Near the Peartree and Wolvercote roundabouts (A34, A44, A40). Big roundabouts and fast roads."],
+ ["Shipston-on-Stour", "High Street", "CV36 4AJ", 52.063155, -1.624612, "I", "Small town centre with parked cars. Junctions and parking."],
+ ["Shipston-on-Stour", "London Road (A3400)", "CV36 4EP", 52.0571, -1.623321, "T", "Out of town at the national speed limit. Bends and higher speeds."],
+ ["Sibford Ferris", "Sibford Ferris village", "OX15 5RG", 52.034112, -1.47774, "I", "Narrow lanes and steep hills. Hill starts and meeting traffic."],
+ ["Southam", "Holywell Business Park", "CV47 0FA", 52.244775, -1.398041, "B", "Business park, quiet in the evenings and at weekends. Moving off and stopping."],
+ ["Southam", "Market Hill, town centre", "CV47 0HB", 52.253389, -1.388157, "I", "Town centre with parked cars and junctions. Planning ahead."],
+ ["Steeple Aston", "The Dickredge, near Paines Hill", "OX25 4RS", 51.927411, -1.30765, "I", "Steep village hill. Hill starts and narrow roads."],
+ ["Stow-on-the-Wold", "The Square", "GL54 1AB", 51.930713, -1.723729, "I", "Busy market square with visitors. Parking and slow speed control."],
+ ["Stratford-upon-Avon", "Timothys Bridge Road", "CV37 9NQ", 52.201125, -1.725937, "B", "Industrial estate, quiet in the evenings and at weekends. Moving off and stopping."],
+ ["Stratford-upon-Avon", "Bridgefoot, by Clopton Bridge", "CV37 6YY", 52.19224, -1.700985, "I", "Busy one-way system and traffic lights. Lane choice and pedestrians."],
+ ["Stratford-upon-Avon", "Birmingham Road (A3400)", "CV37 0AA", 52.195189, -1.709734, "T", "North to the A46 Bishopton roundabout. Busy roundabouts and fast roads."],
+ ["Towcester", "Watling Street, town centre", "NN12 6BU", 52.131309, -0.98832, "I", "A5 through the town centre. Traffic lights, parked cars and pedestrians."],
+ ["Wellesbourne", "Warwick Road", "CV35 9LX", 52.19925, -1.59454, "I", "Village main road with junctions. Planning ahead and junctions."],
+ ["Witney", "Madley Park estate", "OX28 1AN", 51.792214, -1.462862, "B", "Quiet estate roads. Junctions, turning in the road and parking."],
+ ["Witney", "Thorney Leys", "OX28 5NR", 51.77698, -1.505047, "B", "Quiet roads. Moving off, stopping and left turns."],
+ ["Witney", "Union Way, town centre", "OX28 6HD", 51.787285, -1.499107, "I", "Busy town centre. Mini roundabouts, crossings and pedestrians."],
+ ["Witney", "Ducklington Lane", "OX28 4TJ", 51.775768, -1.491609, "T", "Leads to the A40 dual carriageway. Joining at speed and roundabouts."],
+ ["Woodstock", "Hensington Road", "OX20 1JH", 51.848967, -1.348994, "B", "Quiet residential roads. Turns, junctions and parking."],
+ ["Woodstock", "Market Place", "OX20 1TA", 51.84771, -1.355937, "I", "Busy small town by Blenheim. Pedestrians, parked cars and the A44."],
+ ["Wroxton", "Wroxton village, by the A422", "OX15 6QA", 52.074122, -1.39386, "I", "Village roads that join the fast A422. Judging gaps at busy junctions."]
 ];
-let sLevel="",selSpot=null,spotMarks=new Map(),userSpots=[],spEd=null,spMark=null;
+let sLevel="",sTown="",selSpot=null,spotMarks=new Map(),userSpots=[],spEd=null,spMark=null;
 // suggested spots + spots instructors shared, in one shape
 const allSpots=()=>[...SPOTS.map((x,i)=>({id:"s"+i,town:x[0],name:x[1],pc:x[2],lat:x[3],lon:x[4],lv:x[5],note:x[6],sample:true})),
   ...userSpots.map(d=>{const [n,dk]=nearestTown([+d.lat,+d.lon]);return{id:d.id,town:d.town||(dk<=15?n:"Other places"),name:d.name,pc:d.pc,lat:+d.lat,lon:+d.lon,lv:d.lv,note:d.note,mine:d.authorId===me,by:d.authorId}})]
@@ -551,7 +603,7 @@ function syncMap(){
     if(!m){const el=document.createElement("button");el.className="spm";el.style.background=SPOT_LV[x.lv][1];el.textContent=x.lv;el.dataset.id=x.id;
       el.setAttribute("aria-label",`${x.name}, ${x.pc||""}, ${SPOT_LV[x.lv][0]}`);el.addEventListener("click",ev=>{ev.stopPropagation();if(spEd)return;openSheet(true);focusSpot(x.id)});
       m=new maplibregl.Marker({element:el}).setLngLat([x.lon,x.lat]).addTo(map);spotMarks.set(key,m)}
-    const el=m.getElement();el.style.display=showSp&&!spEd&&(!sLevel||x.lv===sLevel)?"":"none";el.classList.toggle("on",x.id===selSpot)}
+    const el=m.getElement();el.style.display=showSp&&!spEd&&(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown)?"":"none";el.classList.toggle("on",x.id===selSpot)}
   for(const [k,m] of spotMarks)if(!spk.has(k)){m.remove();spotMarks.delete(k)}
   if(tab==="routes"&&!ed&&!rmode&&!drawing){const by={};for(const r of routes){const t=townOfRoute(r);if(t)(by[t[0]]??=[]).push(r)}
     for(const [n,rs] of Object.entries(by)){const el=document.createElement("button");el.className="rc";el.textContent=rs.length;el.setAttribute("aria-label",`${rs.length} route${rs.length===1?"":"s"} in ${n}`);
@@ -638,7 +690,7 @@ function selectArea(id,move=true){selArea=id;sel=null;$("q").value="";$("qx").cl
 function openSheet(on){$("sheet").classList.toggle("min",!on)}
 function setTabs(){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab))}
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;const was=tab;tab=b.dataset.t;setTabs();renderList();syncMap();if(tab==="spots"&&was!=="spots")fitSpots()});
-function fitSpots(){const l=allSpots().filter(x=>!sLevel||x.lv===sLevel);if(!l.length)return;let w=180,s=90,e=-180,n=-90;for(const x of l){w=Math.min(w,x.lon);e=Math.max(e,x.lon);s=Math.min(s,x.lat);n=Math.max(n,x.lat)}fitTo([[w-.02,s-.02],[e+.02,n+.02]])}
+function fitSpots(){const l=allSpots().filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown));if(!l.length)return;let w=180,s=90,e=-180,n=-90;for(const x of l){w=Math.min(w,x.lon);e=Math.max(e,x.lon);s=Math.min(s,x.lat);n=Math.max(n,x.lat)}fitTo([[w-.02,s-.02],[e+.02,n+.02]])}
 function focusSpot(id){selSpot=id;const x=allSpots().find(y=>y.id===id);if(!x)return;renderList();syncMap();goTo(x.lat,x.lon,16);
   requestAnimationFrame(()=>{const r=$("body").querySelector(`[data-sp="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:"nearest",behavior:"smooth"})})}
 
@@ -711,12 +763,13 @@ function renderList(){
       :`<div class="empty">${sel?"No instructors cover this place yet.":"No teaching areas yet. Tap <b>Set my area</b> to add yours."}</div>`;
   }else if(tab==="spots"){
     $("act").textContent="Share a spot";$("act").className="main";
-    const list=allSpots().filter(x=>!sLevel||x.lv===sLevel);
+    const every=allSpots(),towns=[...new Set(every.map(x=>x.town))].sort();if(sTown&&!towns.includes(sTown))sTown="";
+    const list=every.filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown));
     $("sTitle").textContent="Lesson spots";
     $("sSub").textContent=`${list.length} places to practise · tap one to see it`;
     const chip=(lab,on,v)=>`<button class="chip" aria-pressed="${on}" data-sl="${v}">${esc(lab)}</button>`;
     let town="";
-    $("body").innerHTML=`<div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
+    $("body").innerHTML=`<select class="tsel" id="sTown" aria-label="Town"><option value="">All towns (${towns.length})</option>${towns.map(t=>`<option${t===sTown?" selected":""}>${esc(t)}</option>`).join("")}</select><div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
       list.map(x=>{const [ln,c]=SPOT_LV[x.lv];const h=x.town!==town?`<div class="sptown">${esc(x.town)}</div>`:"";town=x.town;
         const by=x.sample?"Suggested":x.mine?"Shared by you":"Shared by "+(names[x.by]||"an instructor");
         return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${x.note?`<p>${esc(x.note)}</p>`:""}<p style="font-size:13px">${esc(by)}</p>
@@ -732,6 +785,7 @@ function renderList(){
       <span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example</span>':""}${(r.skills||[]).slice(0,2).map(s=>`<span class="pill">${esc(s)}</span>`).join("")}</span>
       <span class="r">${r.line?'<span class="pill lv">▶ Play</span>':""}<br>▲ ${likes(r).length}<small>useful</small></span></button>`).join(""):`<div class="empty">No routes here yet. Be the first: tap <b>Share a route</b>.</div>`);
   }
+  if($("sTown"))$("sTown").onchange=e=>{sTown=e.target.value;selSpot=null;renderList();syncMap();fitSpots()};
   if($("clr"))$("clr").onclick=e=>{e.stopPropagation();sel=null;$("q").value="";$("qx").classList.remove("on");renderList();syncMap()};
   setPeek();
 }
