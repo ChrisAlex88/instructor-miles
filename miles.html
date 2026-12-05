@@ -4,56 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Instructor Miles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* ---- Theme: change these to restyle the whole app ---- */
-:root{
-  --bg:#f6f6f4; --card:#ffffff; --text:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc;
-  --accent:#2457c5; --accent-text:#ffffff;
-  --work:#2457c5; --personal:#8a8a82; --danger:#b3261e;
-  --radius:10px; --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+/* "Clean glass" look, shared with Teaching tools and Lesson routes:
+   Inter, light grey page, white rounded cards, frosted header, system blue #0a84ff, pill buttons. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef0f3,#16181c); --card:light-dark(#fff,#24272c);
+  --glass:light-dark(rgb(255 255 255/.76),rgb(36 39 44/.8)); --blur:blur(18px) saturate(1.7);
+  --text:light-dark(#14181d,#eef1f4); --muted:light-dark(#5f6873,#9ba4ae);
+  --line:light-dark(rgb(20 24 29/.1),rgb(255 255 255/.12));
+  --accent:#0a84ff; --accent-text:#fff; --sel:light-dark(rgb(10 132 255/.1),rgb(10 132 255/.2));
+  --work:#0a84ff; --personal:light-dark(#8e8e93,#7c7c82); --danger:#e0202a;
+  --shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px rgb(0 0 0/.06);
+  --radius:22px; --spring:cubic-bezier(.2,.9,.25,1.08);
+  --font:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font)}
-header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;position:sticky;top:0;z-index:5}
-header h1{margin:0;font-size:18px}
-#status{font-size:12px;color:var(--muted)}
-nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
-nav button{border:1px solid var(--line);background:var(--bg);color:var(--text);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer;white-space:nowrap}
-nav button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-main{max-width:860px;margin:0 auto;padding:16px}
-section.tab{display:none} section.tab.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
-.card h2{margin:0 0 10px;font-size:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-bottom:1px solid var(--line);
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px 10px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em;max-width:828px;margin-inline:auto}
+#status{font-size:13px;color:var(--muted);max-width:828px;margin-inline:auto}
+nav{display:flex;gap:8px;overflow-x:auto;margin:10px auto 0;max-width:828px;scrollbar-width:none;padding:2px 0}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:none;border:0;background:var(--line);color:var(--text);min-height:40px;padding:0 16px;border-radius:99px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap;transition:background .2s,transform .2s var(--spring)}
+nav button.on{background:var(--accent);color:var(--accent-text);box-shadow:0 4px 12px rgb(10 132 255/.3)}
+main{max-width:860px;margin:0 auto;padding:16px 16px 40px}
+section.tab{display:none} section.tab.on{display:block;animation:up .3s var(--spring)}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--card);border-radius:var(--radius);padding:18px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 12px;font-size:20px;line-height:1.2;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.stat{border:1px solid var(--line);border-radius:var(--radius);padding:10px}
-.stat .lbl{font-size:12px;color:var(--muted)}
-.stat .val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
-.stat .sub{font-size:12px;color:var(--muted)}
-label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
-input,select,textarea{display:block;width:100%;margin-top:3px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--text)}
+.stat{background:var(--bg);border-radius:16px;padding:12px 14px}
+.stat .lbl{font-size:13px;font-weight:500;color:var(--muted)}
+.stat .val{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.stat .sub{font-size:13px;color:var(--muted)}
+label{display:block;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:12px}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;font-size:16px;background:var(--card);color:var(--text)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:0}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.seg{display:flex;gap:6px;margin:3px 0 10px}
-.seg button{flex:1;padding:10px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font:inherit;cursor:pointer;color:var(--text)}
-.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
-.seg button.on[data-v=personal]{background:var(--personal);border-color:var(--personal)}
-.btn{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);font:inherit;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--accent)}
-.btn.danger{border-color:var(--danger);background:transparent;color:var(--danger)}
-.btn.small{padding:4px 9px;font-size:13px}
+.seg{display:flex;gap:4px;margin:4px 0 12px;background:var(--line);border-radius:14px;padding:4px}
+.seg button{flex:1;min-height:42px;border:0;background:none;border-radius:11px;font-weight:500;cursor:pointer;color:var(--text);transition:background .2s}
+.seg button.on{background:var(--accent);color:var(--accent-text);font-weight:700;box-shadow:0 2px 6px rgb(0 0 0/.12)}
+.seg button.on[data-v=personal]{background:var(--personal)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:24px;border:0;background:var(--accent);color:var(--accent-text);font-weight:600;cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px rgb(10 132 255/.3);transition:transform .2s var(--spring)}
+.btn:active{transform:scale(.95)}
+.btn.ghost{background:var(--sel);color:var(--accent);box-shadow:none}
+.btn.danger{background:rgb(224 32 42/.1);color:var(--danger);box-shadow:none}
+#gStop{background:var(--danger);color:#fff;box-shadow:0 6px 16px rgb(224 32 42/.3)}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;color:var(--muted);font-weight:600}
 td.n,th.n{text-align:right}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;color:#fff;background:var(--work)}
+td.n .btn+.btn{margin-left:4px}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;color:#fff;background:var(--work)}
 .tag.personal{background:var(--personal)}
-.muted{color:var(--muted);font-size:13px}
-.note{font-size:12px;color:var(--muted);border-left:3px solid var(--line);padding-left:8px;margin-top:8px}
+.muted{color:var(--muted);font-size:14px}
+.note{font-size:13px;color:var(--muted);background:var(--bg);border-radius:14px;padding:10px 12px;margin:12px 0 0}
 .hidden{display:none!important}
 .tablewrap{overflow-x:auto}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgb(20 24 30/.86);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);color:#fff;padding:10px 18px;border-radius:99px;font-size:15px;font-weight:500;box-shadow:0 8px 28px rgb(0 0 0/.14);opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100% - 28px);text-align:center}
 #toast.show{opacity:1}
-@media print{header,nav,.noprint{display:none!important} body{background:#fff} .card{border:none} section.tab{display:none!important} #tab-report{display:block!important}}
+@media print{:root{color-scheme:light} header,nav,.noprint{display:none!important} body{background:#fff} .card{box-shadow:none} section.tab{display:none!important} #tab-report{display:block!important}}
 </style>
 </head>
 <body>
@@ -206,7 +226,7 @@ td.n,th.n{text-align:right}
   </div>
   <div class="card">
     <h2>Backup</h2>
-    <p class="muted">Your trips are saved to your account automatically. You can also keep your own copy.</p>
+    <p class="muted">Your trips save by themselves. Download a backup now and then, so you can never lose them.</p>
     <div class="actions">
       <button class="btn ghost" type="button" id="backupBtn">Download backup</button>
       <label class="btn ghost" style="margin:0">Restore from backup<input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></label>
@@ -292,14 +312,14 @@ function handleWriteErr(e){
 async function initStorage(){
   loadLocal(); rebuild();
   const c = window.claude;
-  if(!c || typeof c.use!=="function"){ setStatus("Saved on this device only (open from Claude to sync to your account)."); return; }
+  if(!c || typeof c.use!=="function"){ setStatus("Saved on this device."); return; }
   try{
     const [d,u] = await Promise.all([c.use("db"), c.use("user")]);
-    if(!d || !u){ setStatus("Saved on this device only (sign in to sync)."); return; }
+    if(!d || !u){ setStatus("Saved on this device."); return; }
     const id = await u.id();
-    if(!id){ setStatus("Saved on this device only (sign in to sync)."); return; }
+    if(!id){ setStatus("Saved on this device."); return; }
     db=d; uid=id; mode="db";
-  }catch(e){ setStatus("Saved on this device only."); return; }
+  }catch(e){ setStatus("Saved on this device."); return; }
 
   setStatus("Syncing with your account…");
   let gotProfile=false, gotMonths=false, migrated=false;

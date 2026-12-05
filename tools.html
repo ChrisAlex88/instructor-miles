@@ -155,6 +155,53 @@ body.fs .guide{border-radius:0}
 @media (max-width:600px){#fs-ctx{width:calc(100% - 20px);bottom:72px}}
 </style>
 
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* "Clean glass" look, shared with Instructor Miles and Lesson routes:
+   Inter, light grey page, white rounded panels, frosted floating buttons and menu, system blue #0a84ff. */
+:root,:root[data-theme="light"]{
+  --bg:#eef0f3; --surface:#ffffff; --ink:#14181d; --muted:#5f6873; --line:rgb(20 24 29/.1); --chip:#eef0f3;
+  --accent:#0a84ff; --accent-ink:#ffffff; --brand2:#0a84ff; --warn:#c2410c; --scrim:rgb(20 24 30/.45);
+  --glass:rgb(255 255 255/.76); --blur:blur(18px) saturate(1.7); --sel:rgb(10 132 255/.1);
+  --shadow:0 8px 28px rgb(0 0 0/.14); --spring:cubic-bezier(.2,.9,.25,1.08);
+  --display:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:Inter,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181c; --surface:#24272c; --ink:#eef1f4; --muted:#9ba4ae; --line:rgb(255 255 255/.12); --chip:#2e3238; --accent:#0a84ff; --accent-ink:#fff; --brand2:#5eb0ff; --warn:#ffb27a; --scrim:rgba(0,0,0,.6); --glass:rgb(36 39 44/.8); --sel:rgb(10 132 255/.2); color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181c; --surface:#24272c; --ink:#eef1f4; --muted:#9ba4ae; --line:rgb(255 255 255/.12); --chip:#2e3238; --accent:#0a84ff; --accent-ink:#fff; --brand2:#5eb0ff; --warn:#ffb27a; --scrim:rgba(0,0,0,.6); --glass:rgb(36 39 44/.8); --sel:rgb(10 132 255/.2); color-scheme:dark}
+body{-webkit-font-smoothing:antialiased}
+h1,.guide-card h2,#panel-body h2,.sheet-head h2,.fs-head h2,.big{letter-spacing:-.02em;font-weight:800}
+button{border-radius:14px;font-weight:500;transition:transform .2s var(--spring),background .2s}
+button:active{transform:scale(.96)}
+button.primary,#ex{border-radius:24px;font-weight:600;box-shadow:0 6px 16px rgb(10 132 255/.3)}
+button[aria-pressed="true"]{font-weight:600}
+input,textarea,select{border:2px solid var(--line);border-radius:14px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);outline:0}
+.stage,aside,.fs-menu .main-tools{border:0;border-radius:22px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px rgb(0 0 0/.06)}
+#scene-btn{border:2px solid var(--line);border-radius:16px;text-align:left}
+#scene-btn .grp,#scene-btn .nm{text-align:left}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--line);border-radius:14px;padding:4px;gap:4px}
+.tabs button{min-width:0}
+.tabs button{background:none;border-radius:11px}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 2px 6px rgb(0 0 0/.12)}
+.tip,.summary,.score,.ctx,.empty,.legend,.upsell{border-radius:14px}
+.guide-card,.sheet-card{border-radius:22px;box-shadow:var(--shadow)}
+.thumb{border-radius:16px}.thumb img{border-radius:10px}
+.lock{border-radius:99px;padding:1px 8px}
+.toast{background:rgb(20 24 30/.86);color:#fff;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);font-weight:500}
+/* full screen: round frosted buttons and a frosted side menu, like the map buttons in Lesson routes */
+.fs-btn{background:var(--glass);color:var(--ink);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);border-radius:50%}
+#fs-dots{top:12px;right:12px}#fs-play{bottom:12px;left:12px}
+#fs-play{background:var(--accent);color:#fff;box-shadow:0 8px 20px rgb(10 132 255/.35)}
+#fs-ctx .ctx,#fs-legend .legend{background:var(--glass);color:var(--ink);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);border-radius:18px}
+.fs-menu{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border-radius:22px 0 0 22px;padding:16px 14px 40px}
+.fs-menu aside,.fs-menu .main-tools{background:var(--surface)}
+.fs-menu aside{padding:12px;border-radius:22px;box-shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px rgb(0 0 0/.06)}
+.fs-head h2{font-size:22px}
+@media (max-width:600px){.fs-menu{border-radius:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
 <div class="app">
   <header>
     <div>
@@ -176,11 +223,11 @@ body.fs .guide{border-radius:0}
           <div class="guide-card" role="dialog" aria-labelledby="g-title">
             <h2 id="g-title">Three steps</h2>
             <ol>
-              <li><b>Pick a scene</b> with the button above the diagram.</li>
-              <li><b>Tap “Show example”</b> to watch the cars drive the correct routes.</li>
+              <li><b>Pick a scene:</b> tap <b>⋮</b> at the top right, then <b>Change</b>.</li>
+              <li><b>Tap ▶</b> at the bottom left to watch the cars drive the correct routes.</li>
               <li><b>Make it your own:</b> drag cars to move them, or choose <b>Route</b> and draw a path from a car, then tap <b>Play</b>.</li>
             </ol>
-            <p class="small" style="margin:0">Welcome to Vanguard Instructor Tools. The panel beside the diagram has your briefing notes, lesson plan, fault tally, fixes, reflection, Part 3 and show me/tell me.</p>
+            <p class="small" style="margin:0">Welcome to Vanguard Instructor Tools. The <b>⋮</b> menu has all the tools plus your briefing notes, lesson plan, fault tally, fixes, reflection, Part 3 and show me/tell me.</p>
             <button class="primary" id="guide-ok">Got it</button>
           </div>
         </div>
@@ -606,7 +653,7 @@ const PHOTO={img:null,fade:false};
 SCENES.unshift({id:"photo",group:"Your own",name:"My photo or map",
  draw(){if(PHOTO.img){rect(0,0,W,H,"#20262a");const iw=PHOTO.img.width,ih=PHOTO.img.height,s=Math.min(W/iw,H/ih);ctx.drawImage(PHOTO.img,(W-iw*s)/2,(H-ih*s)/2,iw*s,ih*s);if(PHOTO.fade)rect(0,0,W,H,"rgba(255,255,255,.38)")}
    else{rect(0,0,W,H,"#dfe4dc");ctx.save();ctx.strokeStyle="#9aa59d";ctx.lineWidth=4;ctx.setLineDash([16,12]);ctx.strokeRect(40,40,W-80,H-80);ctx.restore();
-     text("Your real junction or roundabout",500,300,30,"#1c2420");text("Tap “Choose photo” below the diagram",500,350,20,"#3e4a43");text("Then draw, add cars and play routes on top of it",500,385,18,"#5e6a63")}},
+     text("Your real junction or roundabout",500,300,30,"#1c2420");text("Tap “Choose photo” at the bottom",500,350,20,"#3e4a43");text("Then draw, add cars and play routes on top of it",500,385,18,"#5e6a63")}},
  items:[["learner",500,600,0]],routes:()=>[],
  brief:{points:["Use the real layout your pupil will drive: lane markings, signs and where the give-way lines are.","Draw the route in the lane they'll use, and mark where to look and when to signal.","Add the traffic they're likely to meet, then play it through with Route.","Ask your pupil to talk you through it before you drive it together."],
   ask:["Which lane will you need, and where will you get into it?","Where are the hidden hazards at this junction?"],
@@ -1176,7 +1223,7 @@ function renderBrief(){if(store.tab==="brief")renderPanel()}
 function renderPanel(){
   const body=$("#panel-body");body.innerHTML="";const t=store.tab;
   if(PRO_TABS.includes(t)&&!isPro()){const names={lesson:"Lesson plan",fix:"Fix a problem",reflect:"Reflect",part3:"Part 3 self-review"};body.append(el("div",{class:"upsell"},[el("h2",{text:names[t]}),el("p",{text:"This is part of the full version, with all 24 scenes and your own photos."}),el("button",{class:"primary",id:"upsell-btn",on:{click:openPro}},"See the full version")]));return}
-  if(t==="brief"){const b=S.scene.brief;body.append(el("h2",{text:S.scene.name}),S.scene.routes&&S.scene.routes().length?el("p",{class:"tip",text:"Tap Show example under the diagram to watch the routes, then talk it through with these points."}):el("p",{class:"tip",text:S.scene.id==="photo"?"Tap Choose photo under the diagram, then use Draw, Add and Route on top of it.":"Use Route to draw your own paths, then press Play."}),el("h3",{text:"Key points"}),list(b.points),el("h3",{text:"Ask your pupil"}),list(b.ask),el("h3",{text:"Common faults here"}),list(b.faults),el("p",{class:"ref",text:b.ref}));
+  if(t==="brief"){const b=S.scene.brief;body.append(el("h2",{text:S.scene.name}),S.scene.routes&&S.scene.routes().length?el("p",{class:"tip",text:"Close this menu and tap ▶ to watch the routes, then talk it through with these points."}):el("p",{class:"tip",text:S.scene.id==="photo"?"Tap Choose photo under the diagram, then use Draw, Add and Route on top of it.":"Use Route to draw your own paths, then press Play."}),el("h3",{text:"Key points"}),list(b.points),el("h3",{text:"Ask your pupil"}),list(b.ask),el("h3",{text:"Common faults here"}),list(b.faults),el("p",{class:"ref",text:b.ref}));
     const fx=FIXES.filter(f=>f.scene===S.scene.id);if(fx.length){body.append(el("h3",{text:"Fix a problem"}));fx.forEach(f=>body.append(el("button",{class:"quiet wide",on:{click:()=>{save("tab","fix");save("fix",f.id);tabs()}}},f.n)))}}
   else if(t==="lesson"){const L=store.lesson||{};const set=(k,v)=>{L[k]=v;save("lesson",L)};
     body.append(el("h2",{text:"Lesson plan"}),
