@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instructor Miles</title>
+<style>
+/* ---- Theme: change these to restyle the whole app ---- */
+:root{
+  --bg:#f6f6f4; --card:#ffffff; --text:#1d1d1b; --muted:#6b6b66; --line:#e2e2dc;
+  --accent:#2457c5; --accent-text:#ffffff;
+  --work:#2457c5; --personal:#8a8a82; --danger:#b3261e;
+  --radius:10px; --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font)}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:12px 16px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:18px}
+#status{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px}
+nav button{border:1px solid var(--line);background:var(--bg);color:var(--text);padding:6px 12px;border-radius:999px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+main{max-width:860px;margin:0 auto;padding:16px}
+section.tab{display:none} section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.stat .lbl{font-size:12px;color:var(--muted)}
+.stat .val{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .sub{font-size:12px;color:var(--muted)}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+input,select,textarea{display:block;width:100%;margin-top:3px;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--text)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;margin:3px 0 10px}
+.seg button{flex:1;padding:10px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font:inherit;cursor:pointer;color:var(--text)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.seg button.on[data-v=personal]{background:var(--personal);border-color:var(--personal)}
+.btn{display:inline-block;padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);font:inherit;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{border-color:var(--danger);background:transparent;color:var(--danger)}
+.btn.small{padding:4px 9px;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;color:#fff;background:var(--work)}
+.tag.personal{background:var(--personal)}
+.muted{color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--muted);border-left:3px solid var(--line);padding-left:8px;margin-top:8px}
+.hidden{display:none!important}
+.tablewrap{overflow-x:auto}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+@media print{header,nav,.noprint{display:none!important} body{background:#fff} .card{border:none} section.tab{display:none!important} #tab-report{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Instructor Miles</h1>
+  <div id="status">Loading…</div>
+  <nav id="nav">
+    <button data-tab="log" class="on">Log trip</button>
+    <button data-tab="totals">Totals</button>
+    <button data-tab="trips">All trips</button>
+    <button data-tab="pupils">Pupils</button>
+    <button data-tab="report">Tax report</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+<main>
+
+<!-- LOG -->
+<section class="tab on" id="tab-log">
+  <div class="card" id="trackCard">
+    <h2>Track a drive with GPS</h2>
+    <div class="grid">
+      <div class="stat"><div class="lbl">Miles counted</div><div class="val" id="gMiles">0.0</div><div class="sub" id="gState">Not tracking</div></div>
+      <div class="stat"><div class="lbl">Speed now</div><div class="val" id="gSpeed">–</div><div class="sub" id="gAcc">Counting starts at 10 mph</div></div>
+    </div>
+    <div class="actions" style="margin-top:10px">
+      <button class="btn" type="button" id="gStart">Start tracking</button>
+      <button class="btn danger hidden" type="button" id="gStop">Stop and save</button>
+      <button class="btn ghost small hidden" type="button" id="gCancel">Discard</button>
+    </div>
+    <p class="note">Keep this page open with the screen on while you drive. Phones pause location for web pages when the screen locks or you switch apps, and those miles are missed.</p>
+  </div>
+  <div class="card">
+    <h2 id="formTitle">Log a trip</h2>
+    <form id="tripForm" autocomplete="off">
+      <div class="row">
+        <label>Date<input type="date" name="date" required></label>
+        <label>Entry by
+          <select name="mode"><option value="distance">Miles driven</option><option value="odo">Odometer start / end</option></select>
+        </label>
+      </div>
+      <div class="muted">Count as</div>
+      <div class="seg" id="catSeg"><button type="button" data-v="work" class="on">Work</button><button type="button" data-v="personal">Personal</button></div>
+      <div id="workFields">
+        <div class="row">
+          <label>Work type<select name="type" id="typeSelect"></select></label>
+          <label>Pupil (optional)<input name="pupil" list="pupilList" placeholder="Name"></label>
+        </div>
+      </div>
+      <div id="distFields"><label>Miles<input type="number" name="miles" step="0.1" min="0" inputmode="decimal"></label></div>
+      <div id="odoFields" class="row hidden">
+        <label>Odometer start<input type="number" name="odoStart" step="0.1" min="0" inputmode="decimal"></label>
+        <label>Odometer end<input type="number" name="odoEnd" step="0.1" min="0" inputmode="decimal"></label>
+      </div>
+      <label>Notes (optional)<input name="notes" placeholder="e.g. Pickup from college, test at Morden"></label>
+      <div class="actions">
+        <button class="btn" type="submit" id="saveBtn">Save trip</button>
+        <button class="btn ghost hidden" type="button" id="cancelEdit">Cancel edit</button>
+        <span class="muted" id="odoHint"></span>
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>At a glance</h2>
+    <div class="grid" id="glance"></div>
+  </div>
+  <div class="card">
+    <h2>Recent trips</h2>
+    <div class="tablewrap"><table id="recentTable"></table></div>
+  </div>
+</section>
+
+<!-- TOTALS -->
+<section class="tab" id="tab-totals">
+  <div class="card">
+    <h2>Weekly totals</h2>
+    <div class="tablewrap"><table id="weeklyTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Monthly totals</h2>
+    <div class="tablewrap"><table id="monthlyTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Work miles by type (this tax year)</h2>
+    <div class="tablewrap"><table id="typeTable"></table></div>
+  </div>
+</section>
+
+<!-- TRIPS -->
+<section class="tab" id="tab-trips">
+  <div class="card">
+    <h2>All trips</h2>
+    <div class="row">
+      <label>From<input type="date" id="fFrom"></label>
+      <label>To<input type="date" id="fTo"></label>
+    </div>
+    <div class="row">
+      <label>Category<select id="fCat"><option value="">All</option><option value="work">Work</option><option value="personal">Personal</option></select></label>
+      <label>Pupil<input id="fPupil" list="pupilList" placeholder="Any"></label>
+    </div>
+    <p class="muted" id="tripsSummary"></p>
+    <div class="tablewrap"><table id="tripsTable"></table></div>
+  </div>
+</section>
+
+<!-- PUPILS -->
+<section class="tab" id="tab-pupils">
+  <div class="card">
+    <h2>Pupils</h2>
+    <form id="pupilForm" class="actions"><input name="name" placeholder="Add a pupil's name" style="flex:1;margin:0"><button class="btn" type="submit">Add</button></form>
+    <div class="tablewrap" style="margin-top:10px"><table id="pupilTable"></table></div>
+  </div>
+  <div class="card hidden" id="pupilLogCard">
+    <h2 id="pupilLogTitle"></h2>
+    <div class="tablewrap"><table id="pupilLogTable"></table></div>
+  </div>
+</section>
+
+<!-- REPORT -->
+<section class="tab" id="tab-report">
+  <div class="card">
+    <h2>Mileage report for tax / expenses</h2>
+    <div class="row noprint">
+      <label>Tax year<select id="rYear"></select></label>
+      <label>&nbsp;<span class="actions"><button class="btn" type="button" id="csvBtn">Download CSV</button><button class="btn ghost" type="button" id="printBtn">Copy summary</button></span></label>
+    </div>
+    <div id="reportBody"></div>
+    <p class="note">Rates used: HMRC approved mileage rates for cars and vans, as set in Settings. Defaults are 55p a mile for the first 10,000 business miles and 25p after, from 6 April 2026 (45p before that). Please check these with your accountant. The app only counts trips marked Work as business miles.</p>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="tab" id="tab-settings">
+  <div class="card">
+    <h2>Mileage rates (per tax year)</h2>
+    <div class="tablewrap"><table id="ratesTable"></table></div>
+    <form id="rateForm" class="row" style="margin-top:10px">
+      <label>Tax year starting (e.g. 2027)<input name="year" type="number" min="2000" max="2100"></label>
+      <div class="row">
+        <label>First 10,000 (£)<input name="first" type="number" step="0.01" min="0"></label>
+        <label>After (£)<input name="after" type="number" step="0.01" min="0"></label>
+      </div>
+      <div class="actions"><button class="btn" type="submit">Save rate</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Work trip types</h2>
+    <form id="typeForm" class="actions"><input name="t" placeholder="Add a type" style="flex:1;margin:0"><button class="btn" type="submit">Add</button></form>
+    <div class="tablewrap" style="margin-top:10px"><table id="typesTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="muted">Your trips are saved to your account automatically. You can also keep your own copy.</p>
+    <div class="actions">
+      <button class="btn ghost" type="button" id="backupBtn">Download backup</button>
+      <label class="btn ghost" style="margin:0">Restore from backup<input type="file" id="restoreFile" accept=".json,application/json" class="hidden"></label>
+    </div>
+  </div>
+</section>
+
+</main>
+<datalist id="pupilList"></datalist>
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- Defaults ----------
+const DEFAULT_TYPES = ["Lesson drive","Travel between pupils","To / from first or last pupil","Driving test","Other work"];
+const DEFAULT_RATES = {"2024":{first:0.45,after:0.25},"2025":{first:0.45,after:0.25},"2026":{first:0.55,after:0.25}};
+const THRESHOLD = 10000;
+const LS_KEY = "instructorMiles.v1";
+
+// ---------- State ----------
+let profile = {settings:{rates:DEFAULT_RATES, types:DEFAULT_TYPES}, pupils:[]};
+let months = {};             // "YYYY-MM" -> [trip]
+let allTrips = [];           // flat, sorted newest first
+let db = null, uid = null, mode = "local";
+let editingId = null;
+let category = "work";
+
+// ---------- Helpers ----------
+const $ = s => document.querySelector(s);
+const esc = v => String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtMi = n => (Math.round(n*10)/10).toLocaleString("en-GB",{maximumFractionDigits:1});
+const fmtGBP = n => "£"+n.toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2});
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const parseD = s => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const dStr = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const fmtDate = s => parseD(s).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const weekStart = s => { const d=parseD(s); const off=(d.getDay()+6)%7; d.setDate(d.getDate()-off); return dStr(d); };
+const taxYearOf = s => { const [y,m,d]=s.split("-").map(Number); return (m>4||(m===4&&d>=6))?y:y-1; };
+const taxLabel = y => y+"/"+String((y+1)%100).padStart(2,"0");
+const uidGen = () => Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2200); }
+function setStatus(msg){ $("#status").textContent=msg; }
+function rateFor(y){ const r=profile.settings.rates||{}; if(r[y]) return r[y]; const ks=Object.keys(r).map(Number).filter(k=>k<=y).sort((a,b)=>b-a); return ks.length?r[ks[0]]:{first:0.55,after:0.25}; }
+function types(){ const t=profile.settings.types; return (Array.isArray(t)&&t.length)?t:DEFAULT_TYPES; }
+
+function rebuild(){
+  allTrips = [];
+  Object.values(months).forEach(arr=>{ if(Array.isArray(arr)) arr.forEach(t=>{ if(t&&t.id&&t.date) allTrips.push(t); }); });
+  allTrips.sort((a,b)=> a.date===b.date ? (b.created||0)-(a.created||0) : (a.date<b.date?1:-1));
+  renderAll();
+}
+
+// ---------- Storage ----------
+const writeChains = {};
+function queueWrite(key, fn){ const p=(writeChains[key]||Promise.resolve()).then(fn,fn); writeChains[key]=p.catch(()=>{}); return p; }
+
+function saveLocal(){ try{ localStorage.setItem(LS_KEY, JSON.stringify({profile, months})); }catch(e){} }
+function loadLocal(){ try{ const s=JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(s){ if(s.profile) profile=s.profile; if(s.months) months=s.months; } }catch(e){} }
+
+function profileRef(){ return db.doc("data/users/"+uid+"/profile"); }
+async function persistProfile(){
+  saveLocal();
+  if(mode!=="db") return;
+  const body = JSON.parse(JSON.stringify(profile));
+  await queueWrite("profile", ()=>profileRef().set(body)).catch(handleWriteErr);
+}
+async function persistMonth(key){
+  saveLocal();
+  if(mode!=="db") return;
+  const ref = profileRef().collection("months").doc(key);
+  const arr = months[key]||[];
+  await queueWrite("m"+key, ()=> arr.length ? ref.set({trips:JSON.parse(JSON.stringify(arr))}) : ref.delete()).catch(handleWriteErr);
+}
+function handleWriteErr(e){
+  const code=e&&e.code;
+  if(code==="quota_exceeded") toast("Storage is full. Download a backup and contact support.");
+  else toast("Couldn't save to your account. Kept on this device for now.");
+  setStatus("Saved on this device only. Last save to your account failed.");
+}
+
+async function initStorage(){
+  loadLocal(); rebuild();
+  const c = window.claude;
+  if(!c || typeof c.use!=="function"){ setStatus("Saved on this device only (open from Claude to sync to your account)."); return; }
+  try{
+    const [d,u] = await Promise.all([c.use("db"), c.use("user")]);
+    if(!d || !u){ setStatus("Saved on this device only (sign in to sync)."); return; }
+    const id = await u.id();
+    if(!id){ setStatus("Saved on this device only (sign in to sync)."); return; }
+    db=d; uid=id; mode="db";
+  }catch(e){ setStatus("Saved on this device only."); return; }
+
+  setStatus("Syncing with your account…");
+  let gotProfile=false, gotMonths=false, migrated=false;
+  const timer=setTimeout(()=>{ if(!(gotProfile&&gotMonths)) setStatus("Can't reach your account yet. Showing what's on this device."); },10000);
+  const done=()=>{ if(gotProfile&&gotMonths){ clearTimeout(timer); setStatus("Saved to your account · private to you"); maybeMigrate(); } };
+  const localSnapshot = {profile:JSON.parse(JSON.stringify(profile)), months:JSON.parse(JSON.stringify(months))};
+  let remoteProfileExists=false, remoteMonthCount=0;
+  function maybeMigrate(){
+    if(migrated) return; migrated=true;
+    // First time on this account but trips exist on this device: upload them.
+    if(!remoteProfileExists && remoteMonthCount===0 && Object.keys(localSnapshot.months).length){
+      profile=localSnapshot.profile; months=localSnapshot.months; rebuild();
+      persistProfile(); Object.keys(months).forEach(persistMonth);
+    }
+  }
+  profileRef().onSnapshot(snap=>{
+    if(snap.exists){ remoteProfileExists=true; const d=snap.data(); profile={settings:Object.assign({rates:DEFAULT_RATES,types:DEFAULT_TYPES},d.settings||{}), pupils:Array.isArray(d.pupils)?d.pupils.slice():[]}; saveLocal(); renderAll(); }
+    if(!snap.metadata.fromCache){ gotProfile=true; done(); }
+  }, err=>{ clearTimeout(timer); setStatus("Couldn't load from your account. Showing this device's copy."); });
+  profileRef().collection("months").onSnapshot(snap=>{
+    const m={}; snap.docs.forEach(doc=>{ const d=doc.data(); if(d&&Array.isArray(d.trips)) m[doc.id]=d.trips.map(t=>Object.assign({},t)); });
+    if(!snap.metadata.fromCache){ remoteMonthCount=snap.size; }
+    if(snap.size || !snap.metadata.fromCache){ months=m; saveLocal(); rebuild(); }
+    if(!snap.metadata.fromCache){ gotMonths=true; done(); }
+  }, err=>{ clearTimeout(timer); setStatus("Couldn't load from your account. Showing this device's copy."); });
+}
+
+// ---------- Trip CRUD ----------
+function findTrip(id){ for(const k in months){ const i=(months[k]||[]).findIndex(t=>t.id===id); if(i>=0) return {key:k,i}; } return null; }
+async function upsertTrip(trip){
+  const keys=new Set();
+  const found=findTrip(trip.id);
+  if(found){ months[found.key].splice(found.i,1); keys.add(found.key); }
+  const k=trip.date.slice(0,7);
+  (months[k]=months[k]||[]).push(trip); keys.add(k);
+  if(trip.pupil) ensurePupil(trip.pupil, false);
+  rebuild();
+  for(const key of keys) await persistMonth(key);
+}
+async function deleteTrip(id){
+  const f=findTrip(id); if(!f) return;
+  months[f.key].splice(f.i,1); rebuild(); await persistMonth(f.key);
+}
+function ensurePupil(name, save){
+  name=name.trim(); if(!name) return;
+  if(!profile.pupils.some(p=>p.name.toLowerCase()===name.toLowerCase())){ profile.pupils.push({name,active:true}); persistProfile(); }
+  else if(save) persistProfile();
+}
+
+// ---------- Aggregation ----------
+function sumBy(trips, keyFn){
+  const m={}; trips.forEach(t=>{ const k=keyFn(t); const o=m[k]=m[k]||{work:0,personal:0,count:0}; o[t.cat==="personal"?"personal":"work"]+=Number(t.miles)||0; o.count++; }); return m;
+}
+function claimForYear(y){
+  const work=allTrips.filter(t=>t.cat==="work"&&taxYearOf(t.date)===y).slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
+  const r=rateFor(y); let cum=0; const rows=[];
+  work.forEach(t=>{ const mi=Number(t.miles)||0; const inFirst=Math.max(0,Math.min(mi,THRESHOLD-cum)); const over=mi-inFirst; cum+=mi; rows.push({t,inFirst,over,claim:inFirst*r.first+over*r.after}); });
+  const total=rows.reduce((s,x)=>s+x.claim,0);
+  const firstMiles=rows.reduce((s,x)=>s+x.inFirst,0), overMiles=rows.reduce((s,x)=>s+x.over,0);
+  return {rows,total,firstMiles,overMiles,rate:r,workMiles:cum};
+}
+
+// ---------- Rendering ----------
+function tripRow(t, withActions){
+  return "<tr><td>"+esc(fmtDate(t.date))+"</td><td><span class='tag "+(t.cat==="personal"?"personal":"")+"'>"+(t.cat==="personal"?"Personal":"Work")+"</span></td><td>"+esc(t.cat==="work"?(t.type||""):"")+(t.pupil?"<br><span class='muted'>"+esc(t.pupil)+"</span>":"")+(t.notes?"<br><span class='muted'>"+esc(t.notes)+"</span>":"")+"</td><td class='n'>"+fmtMi(Number(t.miles)||0)+"</td>"+
+    (withActions?"<td class='n noprint'><button class='btn ghost small' data-edit='"+esc(t.id)+"'>Edit</button> <button class='btn danger small' data-del='"+esc(t.id)+"'>Delete</button></td>":"")+"</tr>";
+}
+const tripHead = a => "<tr><th>Date</th><th>Count</th><th>Details</th><th class='n'>Miles</th>"+(a?"<th class='noprint'></th>":"")+"</tr>";
+
+function renderGlance(){
+  const today=todayStr(), ws=weekStart(today), mk=today.slice(0,7), ty=taxYearOf(today);
+  const sum=f=>{ let w=0,p=0; allTrips.forEach(t=>{ if(f(t)){ if(t.cat==="personal") p+=+t.miles||0; else w+=+t.miles||0; } }); return {w,p}; };
+  const wk=sum(t=>weekStart(t.date)===ws), mo=sum(t=>t.date.slice(0,7)===mk), yr=sum(t=>taxYearOf(t.date)===ty);
+  const c=claimForYear(ty);
+  const stat=(l,v,s)=>"<div class='stat'><div class='lbl'>"+esc(l)+"</div><div class='val'>"+v+"</div><div class='sub'>"+s+"</div></div>";
+  $("#glance").innerHTML=
+    stat("This week · work",fmtMi(wk.w),"Personal "+fmtMi(wk.p))+
+    stat("This month · work",fmtMi(mo.w),"Personal "+fmtMi(mo.p))+
+    stat("Tax year "+taxLabel(ty)+" · work",fmtMi(yr.w),"Personal "+fmtMi(yr.p))+
+    stat("Mileage allowance so far",fmtGBP(c.total),"Estimate, "+taxLabel(ty)+" rates");
+  $("#recentTable").innerHTML = allTrips.length? tripHead(true)+allTrips.slice(0,8).map(t=>tripRow(t,true)).join("") : "<tr><td class='muted'>No trips yet. Log your first one above.</td></tr>";
+}
+
+function renderTotals(){
+  const wk=sumBy(allTrips,t=>weekStart(t.date));
+  const wkKeys=Object.keys(wk).sort().reverse().slice(0,26);
+  $("#weeklyTable").innerHTML = wkKeys.length ? "<tr><th>Week starting (Mon)</th><th class='n'>Work</th><th class='n'>Personal</th><th class='n'>Total</th><th class='n'>Trips</th></tr>"+
+    wkKeys.map(k=>{const o=wk[k];return "<tr><td>"+esc(fmtDate(k))+"</td><td class='n'>"+fmtMi(o.work)+"</td><td class='n'>"+fmtMi(o.personal)+"</td><td class='n'>"+fmtMi(o.work+o.personal)+"</td><td class='n'>"+o.count+"</td></tr>";}).join("") : "<tr><td class='muted'>No trips yet.</td></tr>";
+  const mo=sumBy(allTrips,t=>t.date.slice(0,7));
+  const moKeys=Object.keys(mo).sort().reverse();
+  $("#monthlyTable").innerHTML = moKeys.length ? "<tr><th>Month</th><th class='n'>Work</th><th class='n'>Personal</th><th class='n'>Total</th><th class='n'>Work %</th></tr>"+
+    moKeys.map(k=>{const o=mo[k];const tot=o.work+o.personal;return "<tr><td>"+esc(parseD(k+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"}))+"</td><td class='n'>"+fmtMi(o.work)+"</td><td class='n'>"+fmtMi(o.personal)+"</td><td class='n'>"+fmtMi(tot)+"</td><td class='n'>"+(tot?Math.round(o.work/tot*100)+"%":"–")+"</td></tr>";}).join("") : "<tr><td class='muted'>No trips yet.</td></tr>";
+  const ty=taxYearOf(todayStr());
+  const byType=sumBy(allTrips.filter(t=>t.cat==="work"&&taxYearOf(t.date)===ty),t=>t.type||"Other work");
+  const tk=Object.keys(byType).sort((a,b)=>byType[b].work-byType[a].work);
+  $("#typeTable").innerHTML = tk.length ? "<tr><th>Type</th><th class='n'>Miles</th><th class='n'>Trips</th></tr>"+tk.map(k=>"<tr><td>"+esc(k)+"</td><td class='n'>"+fmtMi(byType[k].work)+"</td><td class='n'>"+byType[k].count+"</td></tr>").join("") : "<tr><td class='muted'>No work trips this tax year yet.</td></tr>";
+}
+
+function renderTrips(){
+  const from=$("#fFrom").value, to=$("#fTo").value, cat=$("#fCat").value, pu=$("#fPupil").value.trim().toLowerCase();
+  const list=allTrips.filter(t=>(!from||t.date>=from)&&(!to||t.date<=to)&&(!cat||t.cat===cat)&&(!pu||(t.pupil||"").toLowerCase().includes(pu)));
+  let w=0,p=0; list.forEach(t=>{ if(t.cat==="personal") p+=+t.miles||0; else w+=+t.miles||0; });
+  $("#tripsSummary").textContent = list.length+" trips · Work "+fmtMi(w)+" mi · Personal "+fmtMi(p)+" mi";
+  $("#tripsTable").innerHTML = list.length ? tripHead(true)+list.map(t=>tripRow(t,true)).join("") : "<tr><td class='muted'>No trips match.</td></tr>";
+}
+
+let openPupil=null;
+function renderPupils(){
+  const stats={}; allTrips.forEach(t=>{ if(!t.pupil) return; const k=t.pupil.toLowerCase(); const o=stats[k]=stats[k]||{miles:0,count:0,last:""}; o.miles+=+t.miles||0; o.count++; if(t.date>o.last) o.last=t.date; });
+  const names=profile.pupils.slice();
+  Object.keys(stats).forEach(k=>{ if(!names.some(p=>p.name.toLowerCase()===k)){ const t=allTrips.find(x=>(x.pupil||"").toLowerCase()===k); names.push({name:t.pupil,active:true}); } });
+  names.sort((a,b)=> (b.active!==false)-(a.active!==false) || a.name.localeCompare(b.name));
+  $("#pupilList").innerHTML = names.filter(p=>p.active!==false).map(p=>"<option value='"+esc(p.name)+"'>").join("");
+  $("#pupilTable").innerHTML = names.length ? "<tr><th>Pupil</th><th class='n'>Miles</th><th class='n'>Trips</th><th>Last trip</th><th></th></tr>"+names.map(p=>{const s=stats[p.name.toLowerCase()]||{miles:0,count:0,last:""};
+    return "<tr><td>"+esc(p.name)+(p.active===false?" <span class='muted'>(finished)</span>":"")+"</td><td class='n'>"+fmtMi(s.miles)+"</td><td class='n'>"+s.count+"</td><td>"+(s.last?esc(fmtDate(s.last)):"–")+"</td><td class='n'><button class='btn ghost small' data-plog='"+esc(p.name)+"'>Log</button> <button class='btn ghost small' data-ptoggle='"+esc(p.name)+"'>"+(p.active===false?"Reactivate":"Finished")+"</button></td></tr>";}).join("") : "<tr><td class='muted'>No pupils yet. Add one above, or type a name when logging a trip.</td></tr>";
+  if(openPupil){
+    const list=allTrips.filter(t=>(t.pupil||"").toLowerCase()===openPupil.toLowerCase());
+    $("#pupilLogCard").classList.remove("hidden");
+    $("#pupilLogTitle").textContent = openPupil+" · "+fmtMi(list.reduce((s,t)=>s+(+t.miles||0),0))+" miles";
+    $("#pupilLogTable").innerHTML = list.length? tripHead(true)+list.map(t=>tripRow(t,true)).join("") : "<tr><td class='muted'>No trips for this pupil yet.</td></tr>";
+  } else $("#pupilLogCard").classList.add("hidden");
+}
+
+function renderReport(){
+  const sel=$("#rYear"); const cur=sel.value;
+  const years=new Set([taxYearOf(todayStr())]); allTrips.forEach(t=>years.add(taxYearOf(t.date)));
+  const ys=[...years].sort((a,b)=>b-a);
+  sel.innerHTML=ys.map(y=>"<option value='"+y+"'>"+taxLabel(y)+" (6 Apr "+y+" – 5 Apr "+(y+1)+")</option>").join("");
+  if(cur && ys.includes(+cur)) sel.value=cur;
+  const y=+sel.value; const c=claimForYear(y);
+  const pers=allTrips.filter(t=>t.cat==="personal"&&taxYearOf(t.date)===y).reduce((s,t)=>s+(+t.miles||0),0);
+  const tot=c.workMiles+pers;
+  const byType=sumBy(allTrips.filter(t=>t.cat==="work"&&taxYearOf(t.date)===y),t=>t.type||"Other work");
+  $("#reportBody").innerHTML =
+    "<p class='muted'>Tax year "+esc(taxLabel(y))+"</p>"+
+    "<table><tr><th>Item</th><th class='n'>Value</th></tr>"+
+    "<tr><td>Work (business) miles</td><td class='n'>"+fmtMi(c.workMiles)+"</td></tr>"+
+    "<tr><td>Personal miles</td><td class='n'>"+fmtMi(pers)+"</td></tr>"+
+    "<tr><td>Total miles</td><td class='n'>"+fmtMi(tot)+"</td></tr>"+
+    "<tr><td>Business use</td><td class='n'>"+(tot?Math.round(c.workMiles/tot*100)+"%":"–")+"</td></tr>"+
+    "<tr><td>"+fmtMi(c.firstMiles)+" mi × "+fmtGBP(c.rate.first)+"</td><td class='n'>"+fmtGBP(c.firstMiles*c.rate.first)+"</td></tr>"+
+    "<tr><td>"+fmtMi(c.overMiles)+" mi × "+fmtGBP(c.rate.after)+" (over 10,000)</td><td class='n'>"+fmtGBP(c.overMiles*c.rate.after)+"</td></tr>"+
+    "<tr><th>Estimated mileage allowance</th><th class='n'>"+fmtGBP(c.total)+"</th></tr></table>"+
+    "<h2 style='margin-top:14px;font-size:15px'>Work miles by type</h2><table><tr><th>Type</th><th class='n'>Miles</th><th class='n'>Trips</th></tr>"+
+    (Object.keys(byType).map(k=>"<tr><td>"+esc(k)+"</td><td class='n'>"+fmtMi(byType[k].work)+"</td><td class='n'>"+byType[k].count+"</td></tr>").join("")||"<tr><td class='muted'>None</td></tr>")+"</table>";
+}
+
+function renderSettings(){
+  const r=profile.settings.rates||{};
+  const ks=Object.keys(r).sort().reverse();
+  $("#ratesTable").innerHTML="<tr><th>Tax year</th><th class='n'>First 10,000</th><th class='n'>After</th><th></th></tr>"+ks.map(k=>"<tr><td>"+esc(taxLabel(+k))+"</td><td class='n'>"+fmtGBP(+r[k].first)+"</td><td class='n'>"+fmtGBP(+r[k].after)+"</td><td class='n'><button class='btn danger small' data-delrate='"+esc(k)+"'>Remove</button></td></tr>").join("");
+  $("#typesTable").innerHTML=types().map((t,i)=>"<tr><td>"+esc(t)+"</td><td class='n'><button class='btn danger small' data-deltype='"+i+"'>Remove</button></td></tr>").join("");
+  const sel=$("#typeSelect"), cur=sel.value;
+  sel.innerHTML=types().map(t=>"<option>"+esc(t)+"</option>").join("");
+  if(cur && types().includes(cur)) sel.value=cur;
+}
+
+function renderOdoHint(){
+  const last=allTrips.filter(t=>t.odoEnd!=null&&t.odoEnd!=="").sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(b.created||0)-(a.created||0))[0];
+  $("#odoHint").textContent = ($("[name=mode]").value==="odo" && last) ? "Last odometer reading: "+last.odoEnd : "";
+}
+
+function renderAll(){ renderSettings(); renderGlance(); renderTotals(); renderTrips(); renderPupils(); renderReport(); renderOdoHint(); }
+
+// ---------- Form ----------
+const form=$("#tripForm");
+function setCat(c){ category=c; document.querySelectorAll("#catSeg button").forEach(b=>b.classList.toggle("on",b.dataset.v===c)); $("#workFields").classList.toggle("hidden",c!=="work"); }
+function setMode(m){ form.mode.value=m; $("#distFields").classList.toggle("hidden",m!=="distance"); $("#odoFields").classList.toggle("hidden",m!=="odo"); renderOdoHint();
+  if(m==="odo" && !form.odoStart.value && !editingId){ const last=allTrips.find(t=>t.odoEnd!=null&&t.odoEnd!==""); if(last) form.odoStart.value=last.odoEnd; } }
+$("#catSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setCat(b.dataset.v); });
+form.mode.addEventListener("change",()=>setMode(form.mode.value));
+function resetForm(){
+  editingId=null; form.reset(); form.date.value=todayStr(); setCat("work");
+  setMode(localStorage.getItem(LS_KEY+".mode")||"distance");
+  $("#formTitle").textContent="Log a trip"; $("#saveBtn").textContent="Save trip"; $("#cancelEdit").classList.add("hidden");
+}
+form.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const m=form.mode.value; let miles, odoStart=null, odoEnd=null;
+  if(m==="odo"){ odoStart=parseFloat(form.odoStart.value); odoEnd=parseFloat(form.odoEnd.value);
+    if(isNaN(odoStart)||isNaN(odoEnd)) return toast("Enter both odometer readings.");
+    if(odoEnd<odoStart) return toast("End reading must be higher than start.");
+    miles=Math.round((odoEnd-odoStart)*10)/10;
+  } else { miles=parseFloat(form.miles.value); if(isNaN(miles)||miles<=0) return toast("Enter the miles driven."); }
+  if(!form.date.value) return toast("Pick a date.");
+  const existing=editingId?allTrips.find(t=>t.id===editingId):null;
+  const trip={ id:editingId||uidGen(), date:form.date.value, cat:category,
+    type:category==="work"?form.type.value:"", pupil:category==="work"?form.pupil.value.trim():"",
+    miles, odoStart, odoEnd, notes:form.notes.value.trim(), created:existing?existing.created:Date.now() };
+  try{ localStorage.setItem(LS_KEY+".mode",m); }catch(_){}
+  const wasEdit=!!editingId;
+  resetForm();
+  await upsertTrip(trip);
+  toast(wasEdit?"Trip updated":"Trip saved · "+fmtMi(miles)+" mi "+(trip.cat==="work"?"work":"personal"));
+});
+$("#cancelEdit").addEventListener("click",resetForm);
+
+function startEdit(id){
+  const t=allTrips.find(x=>x.id===id); if(!t) return;
+  editingId=id; showTab("log");
+  form.date.value=t.date; setCat(t.cat==="personal"?"personal":"work");
+  if(t.cat==="work"){ if(t.type && !types().includes(t.type)){ const o=document.createElement("option"); o.textContent=t.type; form.type.appendChild(o);} form.type.value=t.type||types()[0]; form.pupil.value=t.pupil||""; }
+  if(t.odoStart!=null&&t.odoStart!==""){ setMode("odo"); form.odoStart.value=t.odoStart; form.odoEnd.value=t.odoEnd; } else { setMode("distance"); form.miles.value=t.miles; }
+  form.notes.value=t.notes||"";
+  $("#formTitle").textContent="Edit trip"; $("#saveBtn").textContent="Update trip"; $("#cancelEdit").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// ---------- Delegated buttons ----------
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.edit) startEdit(b.dataset.edit);
+  else if(b.dataset.del){ if(b.dataset.confirm!=="1"){ b.dataset.confirm="1"; b.textContent="Tap again"; setTimeout(()=>{ if(b.isConnected){ b.dataset.confirm=""; b.textContent="Delete"; } },3000); return; } await deleteTrip(b.dataset.del); toast("Trip deleted"); }
+  else if(b.dataset.plog){ openPupil=b.dataset.plog; renderPupils(); $("#pupilLogCard").scrollIntoView({behavior:"smooth"}); }
+  else if(b.dataset.ptoggle){ const n=b.dataset.ptoggle; let p=profile.pupils.find(x=>x.name===n); if(!p){ p={name:n,active:true}; profile.pupils.push(p);} p.active=p.active===false; renderPupils(); persistProfile(); }
+  else if(b.dataset.delrate){ delete profile.settings.rates[b.dataset.delrate]; renderAll(); persistProfile(); }
+  else if(b.dataset.deltype){ const t=types().slice(); t.splice(+b.dataset.deltype,1); profile.settings.types=t; renderAll(); persistProfile(); }
+});
+
+// ---------- Tabs ----------
+function showTab(name){ document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name)); document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name)); }
+$("#nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) showTab(b.dataset.tab); });
+
+["#fFrom","#fTo","#fCat","#fPupil"].forEach(s=>$(s).addEventListener("input",renderTrips));
+$("#rYear").addEventListener("change",renderReport);
+
+$("#pupilForm").addEventListener("submit",e=>{ e.preventDefault(); const n=e.target.name.value.trim(); if(!n) return; ensurePupil(n,false); e.target.reset(); renderPupils(); toast("Pupil added"); });
+$("#rateForm").addEventListener("submit",e=>{ e.preventDefault(); const f=e.target; const y=parseInt(f.year.value,10), a=parseFloat(f.first.value), b=parseFloat(f.after.value);
+  if(!y||isNaN(a)||isNaN(b)) return toast("Fill in year and both rates."); profile.settings.rates=Object.assign({},profile.settings.rates,{[y]:{first:a,after:b}}); f.reset(); renderAll(); persistProfile(); toast("Rate saved"); });
+$("#typeForm").addEventListener("submit",e=>{ e.preventDefault(); const t=e.target.t.value.trim(); if(!t) return; if(!types().includes(t)){ profile.settings.types=types().concat([t]); renderAll(); persistProfile(); } e.target.reset(); });
+
+// ---------- Downloads ----------
+async function offerFile(filename, text, mime){
+  try{ if(window.claude&&claude.use){ const d=await claude.use("downloads"); if(d){ await d.save({filename, data:text}); return; } } }catch(err){ if(err&&err.code&&/declin|cancel|abort/i.test(err.code+" "+(err.message||""))) return; }
+  const url=URL.createObjectURL(new Blob([text],{type:mime})); const a=document.createElement("a"); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+const csvCell=v=>{ let s=String(v==null?"":v); if(/^[=+\-@]/.test(s)) s="'"+s; return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+$("#csvBtn").addEventListener("click",()=>{
+  const y=+$("#rYear").value; const c=claimForYear(y);
+  const claimById={}; c.rows.forEach(r=>claimById[r.t.id]=r);
+  const trips=allTrips.filter(t=>taxYearOf(t.date)===y).slice().reverse();
+  const lines=[["Date","Category","Work type","Pupil","Odometer start","Odometer end","Miles","Notes","Miles at first rate","Miles at second rate","Allowance (GBP)"]];
+  trips.forEach(t=>{ const r=claimById[t.id]; lines.push([t.date,t.cat==="personal"?"Personal":"Work",t.cat==="work"?t.type:"",t.pupil||"",t.odoStart??"",t.odoEnd??"",t.miles,t.notes||"",r?r.inFirst.toFixed(1):"",r?r.over.toFixed(1):"",r?r.claim.toFixed(2):""]); });
+  const pers=trips.filter(t=>t.cat==="personal").reduce((s,t)=>s+(+t.miles||0),0);
+  lines.push([],["Summary","Tax year "+taxLabel(y)],["Work miles",c.workMiles.toFixed(1)],["Personal miles",pers.toFixed(1)],["Rate first 10,000 (GBP)",c.rate.first],["Rate after (GBP)",c.rate.after],["Estimated allowance (GBP)",c.total.toFixed(2)],["Note","Rates are HMRC approved mileage rates as entered in the app. Check with your accountant."]);
+  offerFile("mileage-"+taxLabel(y).replace("/","-")+".csv", lines.map(l=>l.map(csvCell).join(",")).join("\r\n"), "text/csv");
+});
+$("#printBtn").addEventListener("click",async()=>{ const txt=$("#reportBody").innerText; try{ await navigator.clipboard.writeText(txt); toast("Summary copied"); }catch(_){ toast("Couldn't copy on this device."); } });
+$("#backupBtn").addEventListener("click",()=>offerFile("instructor-miles-backup-"+todayStr()+".json", JSON.stringify({version:1,profile,months},null,1), "application/json"));
+$("#restoreFile").addEventListener("change",async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const data=JSON.parse(await f.text()); if(!data||typeof data.months!=="object") throw 0;
+    const touched=new Set(); let added=0;
+    Object.values(data.months).forEach(arr=>Array.isArray(arr)&&arr.forEach(t=>{ if(!t||!t.id||!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) return; if(findTrip(t.id)) return; const k=t.date.slice(0,7); (months[k]=months[k]||[]).push(t); touched.add(k); added++; }));
+    if(data.profile&&Array.isArray(data.profile.pupils)) data.profile.pupils.forEach(p=>{ if(p&&p.name&&!profile.pupils.some(x=>x.name.toLowerCase()===String(p.name).toLowerCase())) profile.pupils.push({name:String(p.name),active:p.active!==false}); });
+    rebuild(); await persistProfile(); for(const k of touched) await persistMonth(k);
+    toast("Restored "+added+" trips");
+  }catch(_){ toast("That file isn't a valid backup."); }
+  e.target.value="";
+});
+
+
+// ---------- GPS tracking ----------
+const START_MPH=10, MPS_PER_MPH=0.44704, MAX_ACC=50, MAX_JUMP_MPH=110, TK=LS_KEY+".track";
+let track=null, watchId=null, wakeLock=null;
+function hav(a,b){ const R=3958.8, r=x=>x*Math.PI/180; const dLat=r(b.lat-a.lat), dLon=r(b.lon-a.lon); const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function saveTrack(){ try{ track?localStorage.setItem(TK,JSON.stringify(track)):localStorage.removeItem(TK); }catch(_){} }
+function renderTrack(speedMph, acc){
+  const on=!!track;
+  $("#gStart").classList.toggle("hidden",on); $("#gStop").classList.toggle("hidden",!on); $("#gCancel").classList.toggle("hidden",!on);
+  $("#gMiles").textContent=fmtMi(on?track.miles:0);
+  $("#gState").textContent=!on?"Not tracking":track.counting?"Counting since "+new Date(track.countStart).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"Waiting until you reach "+START_MPH+" mph";
+  if(speedMph!=null) $("#gSpeed").textContent=Math.round(speedMph)+" mph"; else if(!on) $("#gSpeed").textContent="–";
+  if(acc!=null) $("#gAcc").textContent="GPS accuracy ±"+Math.round(acc)+" m"+(acc>MAX_ACC?" (too weak, ignored)":"");
+}
+function onFix(pos){
+  if(!track) return;
+  const c=pos.coords, p={lat:c.latitude,lon:c.longitude,t:pos.timestamp};
+  if(c.accuracy>MAX_ACC){ renderTrack(null,c.accuracy); return; }
+  let mph=null;
+  if(c.speed!=null && !isNaN(c.speed)) mph=c.speed/MPS_PER_MPH;
+  const last=track.last;
+  if(last){ const dt=(p.t-last.t)/3600000; const d=hav(last,p);
+    if(dt>0){ const implied=d/dt; if(mph==null) mph=implied; if(implied>MAX_JUMP_MPH){ renderTrack(mph,c.accuracy); return; } }
+    if(track.counting) track.miles+=d;
+  }
+  if(!track.counting && mph!=null && mph>=START_MPH){ track.counting=true; track.countStart=p.t; }
+  track.last=p; saveTrack(); renderTrack(mph,c.accuracy);
+}
+function onGeoErr(e){
+  if(e.code===1){ toast("Location is blocked on this page."); $("#gAcc").textContent="Location permission was refused, or this page isn't allowed to use location."; stopWatch(); }
+  else $("#gAcc").textContent="Looking for GPS signal…";
+}
+async function keepAwake(){ try{ if(navigator.wakeLock) wakeLock=await navigator.wakeLock.request("screen"); }catch(_){ wakeLock=null; } }
+function startWatch(){
+  if(!("geolocation" in navigator)){ toast("This device or page can't use location."); return false; }
+  watchId=navigator.geolocation.watchPosition(onFix,onGeoErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  keepAwake(); return true;
+}
+function stopWatch(){ if(watchId!=null) navigator.geolocation.clearWatch(watchId); watchId=null; if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; } }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible" && track){ keepAwake(); track.last=null; saveTrack(); } });
+$("#gStart").addEventListener("click",()=>{ track={started:Date.now(),miles:0,counting:false,countStart:null,last:null,date:todayStr()}; if(!startWatch()){ track=null; return; } saveTrack(); renderTrack(); });
+$("#gCancel").addEventListener("click",()=>{ if(this_confirm($("#gCancel"))) return; stopWatch(); track=null; saveTrack(); renderTrack(); toast("Tracking discarded"); });
+function this_confirm(b){ if(b.dataset.confirm!=="1"){ b.dataset.confirm="1"; const t=b.textContent; b.textContent="Tap again to discard"; setTimeout(()=>{ b.dataset.confirm=""; b.textContent=t; },3000); return true; } b.dataset.confirm=""; b.textContent="Discard"; return false; }
+$("#gStop").addEventListener("click",()=>{
+  stopWatch(); const t=track; track=null; saveTrack(); renderTrack();
+  const mi=Math.round(t.miles*10)/10;
+  resetForm(); setMode("distance"); form.date.value=t.date; form.miles.value=mi;
+  form.notes.value="GPS tracked "+new Date(t.started).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})+"–"+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  $("#formTitle").textContent="Save tracked drive"; form.scrollIntoView({behavior:"smooth"});
+  toast(mi>0?"Drive tracked: "+fmtMi(mi)+" mi. Choose Work or Personal and save.":"No miles were counted on this drive.");
+});
+try{ const saved=JSON.parse(localStorage.getItem(TK)||"null"); if(saved){ track=saved; track.last=null; startWatch(); } }catch(_){}
+renderTrack();
+
+// ---------- Start ----------
+resetForm();
+initStorage();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lesson Routes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, instructor-to-instructor, like a sat-nav app
+   IDEA: a Waze-style live map where each ADI's teaching area is a coloured circle
+   PICTURE: the full-screen map itself: roads, towns, radius circles, pins
+   COLOUR and TYPE: pale map ground, white roads, amber motorways, Waze blue accent, L-plate red; Rubik
+   LAYOUT: map fills the screen; floating search pill on top, round buttons, bottom sheet (side panel on wide screens) */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ea,#1a1f25);--card:light-dark(#fff,#262c33);--ink:light-dark(#15202b,#eef2f5);--mute:light-dark(#5f6b76,#9aa6b1);--line:light-dark(#dfe3e6,#38414a);--blue:#33ccff;--blueInk:#06212e;--red:#e0202a;--sea:light-dark(#bfe3f3,#0f1c26);--land:light-dark(#f3f1ea,#232a31);--land2:light-dark(#e4e2db,#1c2228);--coast:light-dark(#9cc9de,#33505f);--road:light-dark(#fff,#46505b);--casing:light-dark(#c9ccc4,#2b323a);--mway:light-dark(#ffc94a,#c48a1e);--mcase:light-dark(#e09f22,#8a5f12);--shadow:0 6px 22px rgb(0 0 0/.18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#map{position:fixed;inset:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map.dragging{cursor:grabbing}
+#map.placing{cursor:crosshair}
+#map svg{width:100%;height:100%;display:block}
+.tl{font-weight:600;paint-order:stroke;stroke:var(--land);stroke-width:4px;stroke-linejoin:round;fill:var(--ink)}
+.tl.t3{font-weight:800}.tl.t2{font-weight:700}
+.hint{position:fixed;left:50%;top:84px;transform:translateX(-50%);background:var(--blueInk);color:#fff;padding:10px 18px;border-radius:99px;font-weight:500;box-shadow:var(--shadow);z-index:6;display:none;white-space:nowrap;font-size:15px}
+.hint.on{display:block}
+</style>
+<div id="map" aria-label="Map of teaching areas"><svg id="svg"></svg></div>
+<div class="hint" id="hint">Tap the map where you teach from</div>
+
+<style>
+.top{position:fixed;top:14px;left:14px;right:14px;display:flex;gap:10px;align-items:flex-start;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.logo{flex:none;width:52px;height:52px;border-radius:16px;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:800;font-size:34px;box-shadow:var(--shadow);border:3px solid var(--red);padding-top:3px}
+.search{position:relative;flex:1;max-width:460px}
+.search input{width:100%;height:52px;border-radius:26px;border:0;background:var(--card);box-shadow:var(--shadow);padding:0 20px 0 48px;font-size:16px}
+.search svg{position:absolute;left:17px;top:16px;width:20px;height:20px;stroke:var(--mute)}
+.drop{position:absolute;top:58px;left:0;right:0;background:var(--card);border-radius:18px;box-shadow:var(--shadow);overflow:hidden;display:none}
+.drop.on{display:block}
+.drop button{display:flex;justify-content:space-between;width:100%;border:0;background:none;padding:12px 20px;text-align:left;min-height:44px}
+.drop button:hover,.drop button.act{background:light-dark(#eefaff,#1f3540)}
+.drop small{color:var(--mute)}
+.side{position:fixed;right:14px;top:80px;display:grid;gap:10px;z-index:5}
+.rnd{width:48px;height:48px;border-radius:50%;border:0;background:var(--card);box-shadow:var(--shadow);font-size:24px;font-weight:500;display:grid;place-items:center;line-height:1}
+.fab{position:fixed;right:14px;z-index:7;height:58px;padding:0 24px 0 20px;border-radius:29px;border:0;background:var(--blue);color:var(--blueInk);font-weight:700;font-size:17px;box-shadow:0 8px 24px rgb(51 204 255/.45);display:flex;align-items:center;gap:10px;transition:bottom .25s}
+.fab b{font-size:26px;font-weight:500;line-height:1}
+</style>
+<div class="top">
+  <div class="logo" aria-hidden="true">L</div>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+    <input id="q" type="search" placeholder="Search a town or city" autocomplete="off" aria-label="Search a town">
+    <div class="drop" id="drop" role="listbox"></div>
+  </div>
+</div>
+<div class="side">
+  <button class="rnd" id="zin" aria-label="Zoom in">+</button>
+  <button class="rnd" id="zout" aria-label="Zoom out">−</button>
+  <button class="rnd" id="fit" aria-label="Show all areas"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<button class="fab" id="fab"><b>◎</b><span id="fabTxt">Set my area</span></button>
+
+<style>
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-radius:24px 24px 0 0;box-shadow:0 -6px 26px rgb(0 0 0/.16);display:flex;flex-direction:column;max-height:48dvh;transition:max-height .25s}
+.sheet.min{max-height:128px}
+.grab{border:0;background:none;padding:10px 0 4px;width:100%;display:grid;place-items:center}
+.grab i{width:44px;height:5px;border-radius:3px;background:var(--line)}
+.shead{padding:0 18px 10px}
+.shead h2{margin:0;font-size:22px;line-height:1.15;font-weight:700}
+.shead p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:8px;margin-top:10px}
+.tab{flex:1;min-height:44px;border-radius:14px;border:0;background:var(--bg);font-weight:500}
+.tab[aria-selected=true]{background:var(--blue);color:var(--blueInk);font-weight:700}
+.body{overflow-y:auto;padding:4px 18px 24px;flex:1}
+.row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;background:none;padding:12px 4px;border-bottom:1px solid var(--line);min-height:64px}
+.row:last-child{border-bottom:0}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:17px}
+.row h3{margin:0;font-size:17px;font-weight:700;line-height:1.25}
+.row p{margin:1px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
+.row .r{margin-left:auto;text-align:right;font-weight:700;font-size:15px;white-space:nowrap}
+.row .r small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.row.sel{background:light-dark(#eefaff,#1f3540);border-radius:14px;border-color:transparent}
+.pill{display:inline-block;font-size:13px;font-weight:500;padding:1px 9px;border-radius:99px;background:var(--bg);color:var(--ink);margin:4px 4px 0 0;white-space:nowrap}
+.pill.lv{background:none;border:2px solid var(--red);color:var(--red)}
+.empty{padding:22px 6px;color:var(--mute);text-align:center}
+.clear{border:0;background:var(--bg);border-radius:99px;padding:4px 12px;font-size:14px;margin-left:6px}
+.rbar{display:flex;gap:8px;padding:6px 0 4px;overflow-x:auto}
+.rbar select{min-height:40px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:0 10px;font-size:15px}
+.rbar .add{flex:none;min-height:40px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:700;padding:0 14px;margin-left:auto;white-space:nowrap}
+@media(min-width:900px){
+  .sheet,.sheet.min{left:14px;right:auto;top:80px;bottom:14px;width:380px;max-height:none;border-radius:24px}
+  .grab{display:none}.shead{padding-top:18px}
+  .side{top:auto;bottom:96px}
+}
+</style>
+<section class="sheet" id="sheet" aria-label="Instructors and routes">
+  <button class="grab" id="grab" aria-label="Expand or collapse"><i></i></button>
+  <div class="shead">
+    <h2 id="sTitle">Teaching areas</h2>
+    <p id="sSub">Loading…</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-t="adi">Instructors</button>
+      <button class="tab" role="tab" aria-selected="false" data-t="routes">Routes</button>
+    </div>
+  </div>
+  <div class="body" id="body"></div>
+</section>
+
+<style>
+.ed{display:none}
+.ed.on{display:flex}
+.ed .body{display:grid;gap:14px;align-content:start}
+.big{font-size:44px;font-weight:800;line-height:1;color:var(--ink)}
+.big small{font-size:18px;font-weight:500;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--blue);height:32px}
+.fl{display:grid;gap:4px;font-weight:500;font-size:14px}
+.fl input,.fl select,.fl textarea,.fm input,.fm select,.fm textarea{width:100%;min-height:46px;font-size:16px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:40px;border:0;border-radius:11px;background:none;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 2px 6px rgb(0 0 0/.12);font-weight:700}
+.covers{font-size:14px;color:var(--mute)}
+.covers b{color:var(--ink)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.btn.go{background:var(--blue);border-color:var(--blue);color:var(--blueInk)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.err{color:var(--red);font-size:14px;min-height:1.2em}
+</style>
+<section class="sheet ed" id="ed" aria-label="Set my teaching area">
+  <div class="shead" style="padding-top:16px">
+    <h2>My teaching area</h2>
+    <p>Tap the map to move your base, then set how far you'll travel.</p>
+  </div>
+  <div class="body">
+    <label class="fl">Base town<select id="eBase"></select></label>
+    <div><div class="big" id="eMiles">8 <small>mile radius</small></div>
+      <input type="range" id="eRange" min="1" max="25" step="1" value="8" aria-label="Radius in miles"></div>
+    <div class="covers" id="eCovers"></div>
+    <label class="fl">Name shown to others<input id="eName" maxlength="40" placeholder="e.g. Christos"></label>
+    <div class="fl">Gearbox<div class="seg" id="eGear"><button type="button" data-g="Manual">Manual</button><button type="button" data-g="Automatic">Automatic</button><button type="button" data-g="Both">Both</button></div></div>
+    <label class="fl">Note <small style="color:var(--mute);font-weight:400">(optional, e.g. availability or test centres)</small><input id="eNote" maxlength="120" placeholder="Evenings and Saturdays · Banbury test centre"></label>
+    <div class="err" id="eErr"></div>
+    <div class="acts"><button class="btn go" id="eSave">Save my area</button><button class="btn" id="eCancel">Cancel</button><button class="btn" id="eDel" hidden>Remove</button></div>
+  </div>
+</section>
+
+<style>
+.panel{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;justify-content:center;align-items:flex-end;z-index:20}
+.panel.open{display:flex}
+.card{background:var(--card);width:min(620px,100%);max-height:92dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px max(4vw,18px) 40px;animation:up .22s ease-out}
+@media(min-width:700px){.panel{align-items:center}.card{border-radius:24px}}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.card h2{font-size:28px;line-height:1.1;margin:6px 0;text-wrap:balance}
+.x{float:right;width:44px;height:44px;border:0;border-radius:50%;background:var(--bg);font-size:24px;line-height:1}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:14px}
+.meta b{color:var(--ink);font-weight:700}
+.strip{position:relative;margin:18px 0;padding-left:44px}
+.strip::before{content:"";position:absolute;left:17px;top:10px;bottom:10px;width:6px;border-radius:3px;background:var(--mute)}
+.step{position:relative;padding:7px 0 12px}
+.step i{position:absolute;left:-36px;top:6px;width:20px;height:20px;border-radius:50%;background:var(--card);border:4px solid var(--mute)}
+.step.rb i{border-color:var(--blue);width:26px;height:26px;left:-39px;top:3px}
+.step.end i{background:var(--red);border-color:var(--red)}
+.notes{background:var(--bg);border-left:4px solid var(--red);padding:12px 16px;border-radius:0 12px 12px 0;white-space:pre-wrap}
+.fm{display:grid;gap:12px;margin-top:14px}
+.fm label{display:grid;gap:4px;font-weight:500;font-size:14px}
+.fm .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fm small{color:var(--mute);font-weight:400}
+.fm textarea{min-height:130px;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:36px;padding:0 13px;border-radius:99px;border:2px solid var(--line);background:var(--card);font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--blueInk)}
+.card a.btn{display:inline-flex;align-items:center;text-decoration:none}
+@media(max-width:600px){.fm .two{grid-template-columns:1fr}}
+</style>
+<div class="panel" id="detail" role="dialog" aria-modal="true" aria-label="Route"><div class="card" id="dCard"></div></div>
+<div class="panel" id="add" role="dialog" aria-modal="true" aria-label="Share a route"><div class="card">
+  <button class="x" data-close aria-label="Close">×</button>
+  <h2 id="formTitle">Share a route</h2>
+  <p style="color:var(--mute);margin:0">Plan it in Google Maps, paste the link, then list the key junctions.</p>
+  <form class="fm" id="form">
+    <label>Route name<input id="iTitle" required maxlength="80" placeholder="e.g. Bloxham to Banbury roundabout run"></label>
+    <div class="two">
+      <label>Town or area<input id="iArea" required maxlength="40" list="townList" placeholder="Banbury"></label>
+      <label>Nearest test centre <small>(optional)</small><input id="iCentre" maxlength="40" placeholder="Banbury"></label>
+    </div>
+    <datalist id="townList"></datalist>
+    <div class="two">
+      <label>Level<select id="iLevel"></select></label>
+      <label>Roughly how long (minutes)<input id="iMins" type="number" min="5" max="240" value="40"></label>
+    </div>
+    <label>Start point<input id="iStart" maxlength="80" placeholder="e.g. Bloxham village car park"></label>
+    <label>Skills it covers</label>
+    <div class="chips" id="iSkills"></div>
+    <label>Junctions, in order <small>(one per line. Lines with “roundabout” get a roundabout marker)</small>
+      <textarea id="iSteps" required placeholder="Left out of car park onto High Street&#10;Right at T-junction onto A361&#10;Roundabout, 2nd exit"></textarea></label>
+    <label>Google Maps link <small>(optional, starts with https://)</small><input id="iLink" type="url" placeholder="https://maps.app.goo.gl/…"></label>
+    <label>Tips for other instructors <small>(optional)</small><textarea id="iNotes" style="min-height:80px" maxlength="600" placeholder="School traffic 3–3:45pm, avoid then"></textarea></label>
+    <div class="err" id="fErr"></div>
+    <div class="acts"><button class="btn red" type="submit" id="saveBtn">Share route</button><button class="btn" type="button" data-close>Cancel</button></div>
+  </form>
+</div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SKILLS=["Roundabouts","Mini roundabouts","Dual carriageway","Country roads","Town centre","Hill starts","Emerging junctions","Crossings","Narrow roads / meeting","Independent driving","Manoeuvre spots","Motorway"];
+const LEVELS=["Beginner","Intermediate","Advanced","Test prep"];
+const COLS=["#18a9e0","#ff5a4e","#20b26b","#ff9f1c","#7b61ff","#e8458b","#0f9d9a","#c77d10"];
+// [name, lat, lon, tier, labelLeft]  tier 3 = always, 2 = cities, 1 = towns, 0 = villages
+const TOWNS=[["London",51.507,-0.128,3],["Birmingham",52.486,-1.890,3],["Manchester",53.480,-2.240,3],["Newcastle",54.978,-1.610,3],["Bristol",51.455,-2.590,2],["Cardiff",51.481,-3.180,3,1],["Glasgow",55.860,-4.250,3,1],["Edinburgh",55.953,-3.190,3],["Belfast",54.597,-5.930,3],["Aberdeen",57.150,-2.090,3],["Inverness",57.478,-4.225,3],["Plymouth",50.375,-4.143,3],["Norwich",52.630,1.297,2],
+["Liverpool",53.408,-2.980,2,1],["Leeds",53.800,-1.550,2],["Sheffield",53.380,-1.470,2],["Nottingham",52.954,-1.158,2],["Leicester",52.637,-1.133,2],["Coventry",52.408,-1.510,2],["Oxford",51.752,-1.258,2],["Cambridge",52.205,0.122,2],["Southampton",50.910,-1.404,2,1],["Brighton",50.823,-0.137,2],["Exeter",50.718,-3.534,2],["Hull",53.745,-0.336,2],["York",53.960,-1.080,2],["Carlisle",54.892,-2.932,2],["Dundee",56.462,-2.971,2],["Swansea",51.621,-3.944,2,1],["Derry",54.997,-7.309,2],["Ipswich",52.059,1.155,2],["Milton Keynes",52.041,-0.759,2],["Reading",51.454,-0.973,2],["Stoke-on-Trent",53.003,-2.180,2,1],["Gloucester",51.864,-2.244,2,1],["Lincoln",53.230,-0.540,2],["Peterborough",52.573,-0.241,2],["Preston",53.763,-2.703,2],["Stirling",56.117,-3.937,2,1],["Perth",56.396,-3.437,2],["Fort William",56.820,-5.105,2],["Aberystwyth",52.415,-4.083,2],["Bangor",53.228,-4.129,2],["Truro",50.263,-5.051,2],["Dover",51.129,1.313,2],["Dumfries",55.070,-3.605,2],["Shrewsbury",52.708,-2.754,2],["Hereford",52.056,-2.716,2,1],["Middlesbrough",54.574,-1.235,2],["Bournemouth",50.720,-1.880,2,1],["Canterbury",51.280,1.080,1],["Bath",51.381,-2.359,1],["Swindon",51.558,-1.781,1],["Worcester",52.193,-2.220,1],["Chester",53.190,-2.891,1],["Wrexham",53.046,-2.993,1],["Lancaster",54.047,-2.801,1],["Northampton",52.240,-0.903,1],["Oban",56.415,-5.471,1],["Thurso",58.593,-3.522,1],["Ullapool",57.896,-5.160,1],["Portree",57.413,-6.196,1],["Stornoway",58.209,-6.388,1],["Kirkwall",58.981,-2.960,1],["Lerwick",60.155,-1.145,1],["Penzance",50.118,-5.537,1],
+["Banbury",52.0629,-1.3398,1],["Bloxham",52.0200,-1.3730,0],["Adderbury",52.0140,-1.3150,0],["Bodicote",52.0410,-1.3330,0],["Deddington",51.9810,-1.3200,0],["King's Sutton",52.0210,-1.2770,0],["Middleton Cheney",52.0710,-1.2740,0],["Cropredy",52.1160,-1.3170,0],["Wroxton",52.0700,-1.3920,0],["Hook Norton",51.9970,-1.4830,0],["Steeple Aston",51.9330,-1.3070,0],["Enstone",51.9230,-1.4500,0],["Chipping Norton",51.9420,-1.5450,1],["Charlbury",51.8720,-1.4820,0],["Woodstock",51.8480,-1.3550,0],["Kidlington",51.8230,-1.2900,1],["Witney",51.7850,-1.4850,1],["Bicester",51.8990,-1.1530,1],["Brackley",52.0320,-1.1470,1],["Buckingham",51.9990,-0.9870,1],["Towcester",52.1330,-0.9910,1],["Daventry",52.2570,-1.1620,1],["Southam",52.2520,-1.3900,1],["Fenny Compton",52.1650,-1.3870,0],["Kineton",52.1560,-1.5130,0],["Shipston-on-Stour",52.0600,-1.6230,1],["Moreton-in-Marsh",51.9900,-1.7030,1],["Stratford-upon-Avon",52.1920,-1.7070,1],["Warwick",52.2820,-1.5850,1],["Leamington Spa",52.2850,-1.5360,1]];
+const T=Object.fromEntries(TOWNS.map(t=>[t[0],t]));
+const P=(lat,lon)=>[lat,lon];
+// coastlines [lat,lon]
+const GB=[[51.13,1.31],[51.38,1.45],[51.53,0.72],[51.79,1.15],[51.94,1.29],[52.09,1.57],[52.48,1.76],[52.6,1.73],[52.93,1.3],[52.96,0.6],[52.8,0.38],[52.85,0.2],[53.14,0.34],[53.58,0.11],[53.7,-0.3],[53.62,0.0],[54.12,-0.08],[54.49,-0.61],[54.62,-1.07],[54.69,-1.18],[54.91,-1.37],[55.02,-1.42],[55.38,-1.58],[55.77,-2.0],[55.9,-2.13],[56.0,-2.52],[56.06,-2.72],[55.98,-3.17],[56.03,-3.6],[56.11,-3.16],[56.28,-2.58],[56.34,-2.79],[56.45,-2.85],[56.56,-2.58],[56.71,-2.47],[56.96,-2.2],[57.15,-2.08],[57.5,-1.78],[57.69,-2.0],[57.67,-2.52],[57.72,-3.28],[57.59,-3.87],[57.48,-4.22],[57.68,-4.03],[57.86,-3.77],[57.88,-4.03],[58.12,-3.65],[58.44,-3.09],[58.64,-3.03],[58.67,-3.38],[58.6,-3.52],[58.57,-3.99],[58.52,-4.4],[58.62,-5.0],[58.46,-5.05],[58.15,-5.25],[57.9,-5.16],[57.73,-5.7],[57.43,-5.81],[57.28,-5.71],[57.0,-5.83],[56.73,-6.22],[56.55,-5.75],[56.41,-5.47],[56.0,-5.6],[55.6,-5.6],[55.31,-5.8],[55.42,-5.6],[55.86,-5.41],[55.95,-4.76],[55.8,-4.87],[55.46,-4.63],[55.24,-4.86],[55.0,-5.15],[54.84,-5.12],[54.63,-4.86],[54.8,-4.75],[54.68,-4.39],[54.83,-4.05],[54.98,-3.6],[54.98,-3.26],[54.87,-3.39],[54.64,-3.56],[54.49,-3.63],[54.11,-3.23],[54.07,-2.86],[53.82,-3.05],[53.65,-3.0],[53.4,-3.0],[53.39,-3.18],[53.34,-3.4],[53.33,-3.83],[53.23,-4.13],[53.31,-4.63],[53.13,-4.4],[53.14,-4.27],[52.76,-4.79],[52.89,-4.41],[52.92,-4.13],[52.72,-4.05],[52.41,-4.08],[52.1,-4.66],[52.03,-5.07],[51.88,-5.3],[51.71,-5.05],[51.67,-4.7],[51.7,-4.4],[51.57,-4.3],[51.6,-3.95],[51.48,-3.7],[51.46,-3.17],[51.55,-2.95],[51.64,-2.67],[51.75,-2.45],[51.5,-2.7],[51.35,-2.98],[51.2,-3.47],[51.23,-3.83],[51.02,-4.53],[50.83,-4.55],[50.54,-4.94],[50.42,-5.08],[50.21,-5.48],[50.07,-5.71],[50.12,-5.5],[49.96,-5.2],[50.15,-5.07],[50.37,-4.14],[50.22,-3.64],[50.46,-3.53],[50.62,-3.41],[50.72,-2.94],[50.52,-2.45],[50.61,-1.96],[50.72,-1.88],[50.78,-1.3],[50.79,-1.09],[50.73,-0.79],[50.82,-0.14],[50.74,0.24],[50.85,0.57],[50.91,0.98],[51.08,1.17]];
+const IRE=[[55.38,-7.37],[55.2,-8.25],[54.6,-8.8],[54.3,-10.0],[53.5,-10.1],[53.2,-9.2],[52.6,-9.9],[51.8,-10.3],[51.45,-9.8],[51.6,-8.5],[51.9,-8.0],[52.15,-6.4],[52.7,-6.15],[53.35,-6.1],[53.9,-6.3],[54.05,-6.18],[54.21,-5.88],[54.37,-5.55],[54.6,-5.5],[54.62,-5.9],[54.85,-5.8],[55.22,-6.15],[55.24,-6.5],[55.15,-6.95]];
+const NI=[[55.24,-6.5],[55.22,-6.15],[54.85,-5.8],[54.62,-5.9],[54.6,-5.5],[54.37,-5.55],[54.21,-5.88],[54.05,-6.18],[54.1,-6.6],[54.3,-7.0],[54.2,-7.5],[54.4,-8.0],[54.6,-7.9],[54.75,-7.55],[55.05,-7.3],[55.15,-6.95]];
+const ISLES=[[[50.77,-1.58],[50.76,-1.1],[50.6,-1.2],[50.66,-1.55]],[[54.41,-4.37],[54.25,-4.33],[54.06,-4.78],[54.3,-4.68]],[[58.52,-6.26],[58.2,-6.17],[57.75,-6.95],[58.1,-7.1]],[[57.6,-7.2],[57.1,-7.3],[57.1,-7.45],[57.65,-7.5]],[[57.7,-6.3],[57.55,-5.95],[57.15,-5.85],[57.2,-6.3],[57.45,-6.75]],[[56.62,-6.1],[56.45,-5.7],[56.3,-6.2],[56.5,-6.3]],[[55.9,-6.1],[55.6,-6.15],[55.7,-6.5],[55.88,-6.45]],[[59.1,-3.3],[58.95,-2.7],[58.75,-3.0],[58.9,-3.4]],[[60.8,-0.85],[60.15,-1.1],[59.85,-1.3],[60.3,-1.6],[60.6,-1.4]],[[53.4,-4.55],[53.42,-4.3],[53.2,-4.1],[53.15,-4.45]]];
+// roads: [label, type (1 motorway, 0 national A road, 2 local A road), points]
+const ROADS=[
+ ["M40",1,[P(51.53,-0.37),P(51.61,-0.6),P(51.68,-0.85),P(51.72,-1.07),P(51.76,-1.16),P(51.88,-1.17),P(51.94,-1.21),P(52.00,-1.25),P(52.065,-1.31),P(52.12,-1.37),P(52.18,-1.45),P(52.23,-1.52),P(52.27,-1.57),P(52.30,-1.62),P(52.39,-1.77),P(52.45,-1.86)]],
+ ["M1",1,[P(51.57,-0.24),P(51.75,-0.35),P(52.04,-0.76),P(52.2,-0.95),P(52.39,-1.17),P(52.6,-1.2),P(52.9,-1.27),P(53.15,-1.32),P(53.4,-1.4),P(53.73,-1.45)]],
+ ["M4",1,[P(51.49,-0.27),P(51.47,-0.48),P(51.45,-0.97),P(51.52,-1.78),P(51.53,-2.55),P(51.58,-2.95),P(51.52,-3.2),P(51.6,-3.95),P(51.72,-4.15)]],
+ ["M5",1,[P(52.52,-2.03),P(52.19,-2.18),P(51.88,-2.2),P(51.53,-2.6),P(51.35,-2.9),P(51.02,-3.1),P(50.72,-3.48)]],
+ ["M6",1,[P(52.42,-1.25),P(52.43,-1.48),P(52.5,-1.83),P(52.62,-2.05),P(53.0,-2.22),P(53.37,-2.5),P(53.75,-2.7),P(54.05,-2.78),P(54.6,-2.75),P(54.9,-2.95),P(54.99,-3.07)]],
+ ["M74",1,[P(54.99,-3.07),P(55.3,-3.45),P(55.57,-3.75),P(55.8,-4.1)]],
+ ["M8",1,[P(55.86,-4.25),P(55.88,-3.75),P(55.93,-3.3)]],
+ ["M62",1,[P(53.4,-2.9),P(53.42,-2.5),P(53.52,-2.3),P(53.65,-1.9),P(53.73,-1.55),P(53.72,-1.05),P(53.73,-0.87)]],
+ ["M25",1,[P(51.69,-0.18),P(51.68,0.12),P(51.6,0.25),P(51.47,0.25),P(51.3,0.12),P(51.27,-0.15),P(51.33,-0.45),P(51.47,-0.5),P(51.6,-0.5),P(51.69,-0.38),P(51.69,-0.18)]],
+ ["M11",1,[P(51.6,0.03),P(51.88,0.2),P(52.2,0.07)]],
+ ["M3",1,[P(51.4,-0.45),P(51.28,-0.85),P(51.07,-1.3),P(50.95,-1.4)]],
+ ["M20",1,[P(51.4,0.2),P(51.27,0.53),P(51.1,1.1),P(51.1,1.25)]],
+ ["M90",1,[P(56.0,-3.4),P(56.2,-3.4),P(56.38,-3.45)]],
+ ["M9",1,[P(55.95,-3.35),P(56.12,-3.94)]],
+ ["A1",0,[P(51.7,-0.2),P(52.2,-0.27),P(52.57,-0.27),P(53.07,-0.75),P(53.5,-1.15),P(53.8,-1.33),P(54.25,-1.47),P(54.55,-1.55),P(54.95,-1.6),P(55.4,-1.7),P(55.77,-2.0),P(55.93,-3.05)]],
+ ["A9",0,[P(56.4,-3.45),P(56.7,-3.75),P(57.1,-3.97),P(57.48,-4.22),P(57.9,-4.1),P(58.6,-3.52)]],
+ ["A82",0,[P(55.9,-4.4),P(56.4,-4.7),P(56.82,-5.1),P(57.15,-4.7),P(57.48,-4.22)]],
+ ["A55",0,[P(53.2,-2.9),P(53.33,-3.4),P(53.27,-3.83),P(53.23,-4.13),P(53.3,-4.63)]],
+ ["A30",0,[P(50.72,-3.53),P(50.73,-3.95),P(50.42,-4.85),P(50.26,-5.05),P(50.12,-5.54)]],
+ ["A38",0,[P(50.72,-3.53),P(50.45,-3.75),P(50.38,-4.14)]],
+ ["A11",0,[P(52.2,0.12),P(52.4,0.6),P(52.63,1.3)]],
+ ["A12",0,[P(51.6,0.25),P(51.88,0.9),P(52.06,1.15)]],
+ ["A6",0,[P(54.6,-5.93),P(54.75,-6.4),P(54.95,-6.95),P(55.0,-7.31)]],
+ ["M1",1,[P(54.6,-5.93),P(54.4,-6.4),P(54.35,-6.65)]],
+ ["A361",2,[T["Chipping Norton"],P(51.975,-1.47),T["Bloxham"],T["Banbury"],P(52.12,-1.27),P(52.20,-1.20),T["Daventry"]]],
+ ["A422",2,[T["Stratford-upon-Avon"],P(52.13,-1.55),P(52.08,-1.44),T["Wroxton"],T["Banbury"],T["Middleton Cheney"],T["Brackley"],T["Buckingham"]]],
+ ["A4260",2,[T["Oxford"],T["Kidlington"],P(51.90,-1.31),T["Deddington"],T["Adderbury"],T["Bodicote"],T["Banbury"]]],
+ ["A44",2,[T["Oxford"],T["Woodstock"],T["Enstone"],T["Chipping Norton"],T["Moreton-in-Marsh"]]],
+ ["A43",2,[P(51.94,-1.21),T["Brackley"],P(52.08,-1.06),T["Towcester"],T["Northampton"]]],
+ ["A34",2,[T["Oxford"],P(51.81,-1.22),P(51.88,-1.17)]],
+ ["A41",2,[T["Bicester"],P(51.86,-1.06),P(51.83,-0.95)]],
+ ["A3400",2,[T["Stratford-upon-Avon"],T["Shipston-on-Stour"],P(52.00,-1.58),T["Chipping Norton"]]],
+ ["A423",2,[T["Banbury"],T["Cropredy"],T["Fenny Compton"],T["Southam"]]],
+ ["A4095",2,[T["Bicester"],P(51.87,-1.27),T["Woodstock"],T["Witney"]]],
+ ["A425",2,[T["Daventry"],T["Southam"],T["Leamington Spa"],T["Warwick"]]],
+ ["A429",2,[T["Warwick"],P(52.15,-1.62),T["Moreton-in-Marsh"]]]
+].map(([l,t,pts])=>[l,t,pts.map(p=>typeof p[0]==="string"?[p[1],p[2]]:p)]);
+const LAT0=54.5,LON0=-2.5,KX=111.32*Math.cos(LAT0*Math.PI/180),KY=110.57;
+const xy=(lat,lon)=>[(lon-LON0)*KX,-(lat-LAT0)*KY];
+const ll=(x,y)=>[LAT0-y/KY,LON0+x/KX];
+const MI=1.609344;
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const km=(a,b)=>{const r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,h=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+
+let db=null,user=null,me=null,names={},all=[],routes=[],areas=[];
+let tab="adi",selTown=null,selArea=null,editing=null,formSkills=new Set();
+let ed=null; // {x,y,miles,gear}
+const view={x:0,y:0,s:1};
+const svg=$("svg"),mapEl=$("map");
+
+const colorOf=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLS[h%COLS.length]};
+const initials=n=>(String(n||"?").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2)||"?").toUpperCase();
+const areaXY=a=>xy(+a.lat,+a.lon);
+const aLL=a=>[+a.lat,+a.lon];
+const tLL=n=>[T[n][1],T[n][2]];
+const covered=(c,miles)=>TOWNS.filter(t=>km([t[1],t[2]],c)<=miles*MI+0.3).map(t=>t[0]);
+const nearestTown=c=>TOWNS.reduce((b,t)=>{const d=dist(xy(t[1],t[2]),c);return d<b[1]?[t[0],d]:b},["",1e9])[0];
+const aName=a=>a.authorId===me?(a.name||"You")+" (you)":(a.name||names[a.authorId]||"Instructor");
+
+/* ---------- map drawing ---------- */
+let W=0,H=0,raf=0;
+const S=(x,y)=>[W/2+(x-view.x)*view.s,H/2+(y-view.y)*view.s];
+const SP=p=>S(...xy(p[0],p[1]));
+const pts=arr=>arr.map(p=>SP(p).map(v=>v.toFixed(1)).join(",")).join(" ");
+// a circle of true radius rk km around [lat,lon], drawn as an ellipse on this projection
+const ring=(c,rk)=>{const [x,y]=SP(c);return [x,y,rk*KX/(111.32*Math.cos(c[0]*Math.PI/180))*view.s,rk*view.s]};
+const SHOW=[10,5,1.5,0];
+function draw(){raf=0;W=mapEl.clientWidth;H=mapEl.clientHeight;
+  const z=view.s,o=[`<rect width="${W}" height="${H}" fill="var(--sea)"/>`];
+  o.push(`<polygon points="${pts(IRE)}" fill="var(--land2)" stroke="var(--coast)" stroke-width="1.5" stroke-linejoin="round"/>`);
+  for(const poly of [GB,NI,...ISLES])o.push(`<polygon points="${pts(poly)}" fill="var(--land)" stroke="var(--coast)" stroke-width="1.5" stroke-linejoin="round"/>`);
+  const shown=ed?areas.filter(a=>a.authorId!==me):areas;
+  for(const a of shown){const [cx,cy,rx,ry]=ring(aLL(a),a.miles*MI),c=colorOf(a.authorId),on=selArea===a.id;
+    o.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}" fill-opacity="${on?.22:.1}" stroke="${c}" stroke-width="${on?4:2}" ${on?"":'stroke-dasharray="8 6"'}/>`)}
+  if(ed){const [cx,cy,rx,ry]=ring(ll(ed.x,ed.y),ed.miles*MI);o.push(`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#33ccff" fill-opacity=".2" stroke="#33ccff" stroke-width="4"/>`)}
+  const rd=ROADS.filter(r=>r[1]!==2||z>=3);
+  const wOf=t=>t===1?Math.min(12,Math.max(2.5,z*.55)):Math.min(9,Math.max(1.8,z*.32));
+  for(const [,t,p] of rd)o.push(`<polyline points="${pts(p)}" fill="none" stroke="${t===1?"var(--mcase)":"var(--casing)"}" stroke-width="${wOf(t)+(z<2?1.5:3)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  for(const [,t,p] of rd)o.push(`<polyline points="${pts(p)}" fill="none" stroke="${t===1?"var(--mway)":"var(--road)"}" stroke-width="${wOf(t)}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  for(const [lab,t,p] of rd){if(t===2?z<5:z<1.3)continue;const i=Math.max(0,Math.floor(p.length/2)-1),pa=SP(p[i]),pb=SP(p[i+1]);
+    const mx=(pa[0]+pb[0])/2,my=(pa[1]+pb[1])/2,wd=lab.length*8+12;if(mx<-40||my<-20||mx>W+40||my>H+20)continue;
+    o.push(`<rect x="${mx-wd/2}" y="${my-11}" width="${wd}" height="22" rx="5" fill="${t===1?"#0b4fa3":"#0a6b3c"}"/><text x="${mx}" y="${my+5}" text-anchor="middle" font-size="13" font-weight="700" fill="${t===1?"#fff":"#ffd43b"}">${lab}</text>`)}
+  for(const [n,la,lo,tier,left] of TOWNS){if(z<SHOW[tier]&&selTown!==n)continue;const [x,y]=SP([la,lo]);if(x<-120||y<-30||x>W+120||y>H+30)continue;
+    const s=selTown===n,fs=tier===3?16:tier===2?14:tier===1?14:13,dx=left?-9:9;
+    o.push(`<circle cx="${x}" cy="${y}" r="${s?7:tier>=2?4.5:3.5}" fill="${s?"var(--red)":"var(--ink)"}" stroke="var(--land)" stroke-width="2"/><text class="tl t${tier}" x="${x+dx}" y="${y+5}" text-anchor="${left?"end":"start"}" font-size="${fs}">${esc(n)}</text>`)}
+  const byTown={};for(const r of routes){const t=TOWNS.find(t=>t[0].toLowerCase()===String(r.area||"").trim().toLowerCase());if(t)(byTown[t[0]]??=[]).push(r)}
+  if(tab==="routes")for(const [n,rs] of Object.entries(byTown)){const [x,y]=SP(tLL(n));
+    o.push(`<g data-rt="${esc(n)}" style="cursor:pointer"><rect x="${x-13}" y="${y-38}" width="26" height="24" rx="6" fill="#fff" stroke="var(--red)" stroke-width="3"/><text x="${x}" y="${y-21}" text-anchor="middle" font-size="14" font-weight="800" fill="var(--red)">${rs.length}</text><path d="M${x-5} ${y-14}L${x} ${y-7}L${x+5} ${y-14}" fill="var(--red)"/></g>`)}
+  for(const a of shown){const [x,y]=SP(aLL(a)),c=colorOf(a.authorId);
+    o.push(`<g><path d="M${x-8} ${y-24}L${x} ${y-4}L${x+8} ${y-24}" fill="${c}"/><circle cx="${x}" cy="${y-28}" r="17" fill="${c}" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-23}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">${esc(initials(aName(a)))}</text></g>`)}
+  if(ed){const [x,y]=S(ed.x,ed.y);o.push(`<g><path d="M${x-10} ${y-28}L${x} ${y-3}L${x+10} ${y-28}" fill="#33ccff"/><circle cx="${x}" cy="${y-33}" r="20" fill="#33ccff" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y-27}" text-anchor="middle" font-size="16" font-weight="800" fill="#06212e">◎</text></g>`)}
+  svg.innerHTML=o.join("");
+}
+const redraw=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+new ResizeObserver(redraw).observe(mapEl);
+
+function homeTarget(){const w=innerWidth,hh=innerHeight,wide=w>=900,aw=wide?w-410:w,ah=wide?hh-100:hh*.52-80;const s=Math.min(aw/720,ah/1150);const c=xy(55.2,-3.6);return [c[0],c[1],s]}
+function homeView(){W=mapEl.clientWidth;H=mapEl.clientHeight;const [x,y,s]=homeTarget(),wide=innerWidth>=900;view.s=s;view.x=x+(wide?-200/s:0);view.y=y+(wide?0:H*.2/s)}
+function zoomAt(f,px,py){const ns=Math.max(.25,Math.min(80,view.s*f));px??=W/2;py??=H/2;
+  const wx=view.x+(px-W/2)/view.s,wy=view.y+(py-H/2)/view.s;view.s=ns;view.x=wx-(px-W/2)/ns;view.y=wy-(py-H/2)/ns;redraw()}
+function fly(x,y,s){const a={...view},t0=performance.now(),d=matchMedia("(prefers-reduced-motion:reduce)").matches?1:420;
+  // keep target visible above the bottom sheet on phones / right of side panel on desktop
+  const wide=innerWidth>=900;const ox=wide?-200/s:0,oy=wide?0:H*.18/s;
+  const b={x:x+ox,y:y+oy,s};
+  const step=n=>{const k=Math.min(1,(n-t0)/d),e=1-(1-k)**3;view.x=a.x+(b.x-a.x)*e;view.y=a.y+(b.y-a.y)*e;view.s=a.s+(b.s-a.s)*e;draw();if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+$("zin").onclick=()=>zoomAt(1.5);$("zout").onclick=()=>zoomAt(1/1.5);
+$("fit").onclick=()=>{selTown=null;selArea=null;$("q").value="";const pts=areas.map(areaXY);if(!pts.length){const v=homeTarget();fly(v[0],v[1],v[2]);renderList();return}
+  let r=0;const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;areas.forEach(a=>{r=Math.max(r,dist(areaXY(a),[cx,cy])+a.miles*MI)});fly(cx,cy,Math.min(W,H)/(r*2.4+4));renderList()};
+
+/* pointer pan / pinch / tap */
+const ptr=new Map();let moved=0,pinch=0;
+mapEl.addEventListener("pointerdown",e=>{mapEl.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}mapEl.classList.add("dragging")});
+mapEl.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];
+  if(ptr.size===1){view.x-=dx/view.s;view.y-=dy/view.s;moved+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);redraw()}
+  else{ptr.set(e.pointerId,[e.clientX,e.clientY]);const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch){zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2)}pinch=d;moved=99}});
+const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;if(!ptr.size){mapEl.classList.remove("dragging");if(moved<8)tap(e)}};
+mapEl.addEventListener("pointerup",up);mapEl.addEventListener("pointercancel",e=>{ptr.delete(e.pointerId);moved=99;mapEl.classList.remove("dragging")});
+mapEl.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
+function tap(e){const r=mapEl.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,wx=view.x+(px-W/2)/view.s,wy=view.y+(py-H/2)/view.s;
+  if(ed){ed.x=wx;ed.y=wy;$("eBase").value=nearestTown([wx,wy]);$("hint").classList.remove("on");edUpdate();return}
+  const rt=e.target.closest?.("[data-rt]");if(rt){pickTown(rt.dataset.rt);return}
+  let best=null,bd=30;for(const a of areas){const [x,y]=S(...areaXY(a)),d=Math.hypot(px-x,py-30-y);if(d<bd){bd=d;best=a}}
+  if(best){selectArea(best.id);return}
+  let bt=null,btd=22;for(const t of TOWNS){if(view.s<SHOW[t[3]])continue;const [x,y]=S(...xy(t[1],t[2])),d=Math.hypot(px-x,py-y);if(d<btd){btd=d;bt=t[0]}}
+  if(bt){pickTown(bt);return}
+  if(selArea||selTown){selArea=null;selTown=null;$("q").value="";renderList();redraw()}
+}
+
+/* ---------- search ---------- */
+let hi=0;
+function drop(){const q=$("q").value.trim().toLowerCase();if(!q){$("drop").classList.remove("on");return}
+  const m=TOWNS.filter(t=>t[0].toLowerCase().includes(q)).slice(0,6);hi=0;
+  $("drop").innerHTML=m.length?m.map((t,i)=>{const n=areas.filter(a=>km(aLL(a),[t[1],t[2]])<=a.miles*MI).length;return `<button role="option" class="${i?"":"act"}" data-t="${esc(t[0])}"><span>${esc(t[0])}</span><small>${n} instructor${n===1?"":"s"}</small></button>`}).join(""):`<div class="empty" style="padding:14px">No town by that name on this map yet</div>`;
+  $("drop").classList.add("on")}
+$("q").addEventListener("input",drop);
+$("q").addEventListener("keydown",e=>{const bs=[...$("drop").querySelectorAll("button")];if(!bs.length)return;
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();hi=(hi+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle("act",i===hi))}
+  if(e.key==="Enter"){e.preventDefault();pickTown(bs[hi].dataset.t)}});
+$("drop").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pickTown(b.dataset.t)});
+function pickTown(n){selTown=n;selArea=null;$("q").value=n;$("drop").classList.remove("on");$("q").blur();$("sheet").classList.remove("min");
+  const t=T[n];fly(...xy(t[1],t[2]),Math.max(view.s,Math.min(W,H)/50));renderList()}
+function selectArea(id){selArea=id;selTown=null;$("q").value="";tab="adi";setTabs();const a=areas.find(x=>x.id===id);$("sheet").classList.remove("min");
+  if(a)fly(...areaXY(a),Math.min(W,H)/(a.miles*MI*2.6+4));renderList()}
+
+/* ---------- sheet ---------- */
+function setTabs(){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===tab))}
+document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;tab=b.dataset.t;setTabs();renderList();redraw()});
+$("grab").onclick=()=>$("sheet").classList.toggle("min");
+let rLevel="",rMine=false;
+function renderList(){
+  const tc=selTown?tLL(selTown):null;
+  let as=areas.slice();
+  if(tc)as=as.filter(a=>km(aLL(a),tc)<=a.miles*MI).sort((a,b)=>km(aLL(a),tc)-km(aLL(b),tc));
+  else as.sort((a,b)=>(a.id===selArea?-1:b.id===selArea?1:0)||(b.updatedAt||0)-(a.updatedAt||0));
+  let rs=routes.filter(r=>(!selTown||String(r.area||"").trim().toLowerCase()===selTown.toLowerCase())&&(!rLevel||r.level===rLevel)&&(!rMine||r.authorId===me)).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const clr=selTown?`<button class="clear" id="clr">Clear ✕</button>`:"";
+  if(tab==="adi"){
+    $("sTitle").innerHTML=selTown?`Who teaches in ${esc(selTown)}${clr}`:"Teaching areas";
+    $("sSub").textContent=selTown?`${as.length} instructor${as.length===1?"":"s"} cover this town`:`${areas.length} instructor${areas.length===1?"":"s"} on the map · tap a circle or search a town`;
+    $("body").innerHTML=as.length?as.map(a=>{const cov=covered(aLL(a),a.miles),c=colorOf(a.authorId);
+      return `<button class="row${a.id===selArea?" sel":""}" data-a="${esc(a.id)}"><span class="av" style="background:${c}">${esc(initials(aName(a)))}</span>
+      <span><h3>${esc(aName(a))}</h3><p>Based near ${esc(a.base||nearestTown(areaXY(a)))} · ${esc(a.gear||"Manual")}</p>
+      <p>${cov.length} towns: ${esc(cov.slice(0,4).join(", "))}${cov.length>4?"…":""}</p>${a.note?`<p>${esc(a.note)}</p>`:""}</span>
+      <span class="r">${esc(a.miles)} mi<small>${tc?(km(aLL(a),tc)/MI).toFixed(1)+" mi away":"radius"}</small></span></button>`}).join("")
+      :`<div class="empty">${selTown?"No instructors cover this town yet.":"No teaching areas yet. Tap <b>Set my area</b> to add yours."}</div>`;
+  }else{
+    $("sTitle").innerHTML=selTown?`Routes in ${esc(selTown)}${clr}`:"Lesson routes";
+    $("sSub").textContent=`${rs.length} route${rs.length===1?"":"s"}${selTown?"":" shared"} · numbers on the map show routes per town`;
+    $("body").innerHTML=`<div class="rbar"><select id="rLv" aria-label="Level"><option value="">All levels</option>${LEVELS.map(l=>`<option${l===rLevel?" selected":""}>${l}</option>`).join("")}</select>
+      <select id="rMn" aria-label="Whose"><option value="">Everyone's</option><option value="1"${rMine?" selected":""}>My routes</option></select><button class="add" id="addR">+ Share route</button></div>`+
+      (rs.length?rs.map(r=>`<button class="row" data-r="${esc(r.id)}"><span><h3>${esc(r.title)}</h3><p>${esc(r.area)} · ${esc(r.mins||"?")} min · ${(r.steps||[]).length} junctions</p>
+      <span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example</span>':""}${(r.skills||[]).slice(0,3).map(s=>`<span class="pill">${esc(s)}</span>`).join("")}</span>
+      <span class="r">▲ ${likes(r).length}<small>useful</small></span></button>`).join(""):`<div class="empty">No routes here yet.</div>`);
+    $("rLv").onchange=e=>{rLevel=e.target.value;renderList()};$("rMn").onchange=e=>{rMine=!!e.target.value;renderList()};$("addR").onclick=()=>openForm(null);
+  }
+  if($("clr"))$("clr").onclick=()=>{selTown=null;$("q").value="";renderList();redraw()};
+  placeFab();
+}
+$("body").addEventListener("click",e=>{const a=e.target.closest("[data-a]");if(a){selectArea(a.dataset.a);return}const r=e.target.closest("[data-r]");if(r)openDetail(r.dataset.r)});
+function placeFab(){const sh=ed?$("ed"):$("sheet");$("fab").style.display=ed?"none":"";$("fab").style.bottom=(innerWidth>=900?20:sh.getBoundingClientRect().height+14)+"px"}
+new ResizeObserver(placeFab).observe($("sheet"));addEventListener("resize",placeFab);
+
+/* ---------- my area editor ---------- */
+$("eBase").innerHTML=TOWNS.slice().sort((a,b)=>a[0].localeCompare(b[0])).map(t=>`<option>${esc(t[0])}</option>`).join("");
+const myArea=()=>areas.find(a=>a.authorId===me);
+function setGear(g){ed.gear=g;$("eGear").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===g))}
+$("eGear").onclick=e=>{const b=e.target.closest("button");if(b)setGear(b.dataset.g)};
+function edUpdate(){$("eMiles").innerHTML=`${ed.miles} <small>mile radius</small>`;$("eRange").value=ed.miles;
+  const cov=covered(ll(ed.x,ed.y),ed.miles);$("eCovers").innerHTML=`Covers <b>${cov.length} town${cov.length===1?"":"s"}</b> on this map: ${esc(cov.join(", ")||"none yet")}`;redraw()}
+$("eRange").oninput=e=>{ed.miles=+e.target.value;edUpdate()};
+$("eBase").onchange=e=>{const t=T[e.target.value];[ed.x,ed.y]=xy(t[1],t[2]);fly(ed.x,ed.y,view.s);edUpdate()};
+$("fab").onclick=()=>{
+  const m=myArea(),c=m?areaXY(m):xy(T.Bloxham[1],T.Bloxham[2]);
+  ed={x:c[0],y:c[1],miles:+(m?.miles||8),gear:m?.gear||"Manual"};setGear(ed.gear);
+  $("eName").value=m?.name||names[me]||"";$("eNote").value=m?.note||"";$("eBase").value=m?.base||nearestTown(c);$("eErr").textContent=db?"":"Saving needs you to be signed in to Claude.";
+  $("eDel").hidden=!m;$("eDel").textContent="Remove";delete $("eDel").dataset.sure;
+  $("sheet").style.display="none";$("ed").classList.add("on");mapEl.classList.add("placing");$("hint").classList.add("on");setTimeout(()=>$("hint").classList.remove("on"),4000);
+  fly(ed.x,ed.y,Math.min(W,H)/(ed.miles*MI*2.8+4));edUpdate();placeFab()};
+function closeEd(){ed=null;$("ed").classList.remove("on");$("sheet").style.display="";mapEl.classList.remove("placing");$("hint").classList.remove("on");redraw();placeFab()}
+$("eCancel").onclick=closeEd;
+$("eSave").onclick=async()=>{if(!db||!me){$("eErr").textContent="Saving needs you to be signed in to Claude.";return}
+  const name=$("eName").value.trim();if(!name){$("eErr").textContent="Add the name other instructors will see.";$("eName").focus();return}
+  const [lat,lon]=ll(ed.x,ed.y);$("eSave").disabled=true;
+  try{await db.collection("routes").doc("area-"+String(me).replace(/[^\w-]/g,"").slice(0,60)).set({kind:"area",authorId:me,name,lat:+lat.toFixed(5),lon:+lon.toFixed(5),miles:ed.miles,gear:ed.gear,base:$("eBase").value,note:$("eNote").value.trim(),updatedAt:Date.now()});
+    const id="area-"+String(me).replace(/[^\w-]/g,"").slice(0,60);closeEd();selArea=id;tab="adi";setTabs();renderList()}
+  catch{$("eErr").textContent="Couldn't save. Ask the owner for Contributor access."}finally{$("eSave").disabled=false}};
+$("eDel").onclick=async e=>{const b=e.currentTarget,m=myArea();if(!m)return;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to remove";return}
+  try{await db.collection("routes").doc(m.id).delete();closeEd()}catch{$("eErr").textContent="Couldn't remove."}};
+
+/* ---------- routes (detail + form) ---------- */
+const likes=r=>Array.isArray(r.likes)?r.likes:[];
+const author=r=>r.sample?"Example route":(r.authorId===me?"You":(names[r.authorId]||"An instructor"));
+LEVELS.forEach(l=>$("iLevel").insertAdjacentHTML("beforeend",`<option>${l}</option>`));
+$("townList").innerHTML=TOWNS.map(t=>`<option value="${esc(t[0])}">`).join("");
+const drawChips=()=>{$("iSkills").innerHTML=SKILLS.map(s=>`<button type="button" class="chip" aria-pressed="${formSkills.has(s)}" data-s="${esc(s)}">${esc(s)}</button>`).join("")};
+$("iSkills").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;const s=b.dataset.s;formSkills.has(s)?formSkills.delete(s):formSkills.add(s);drawChips()});
+function openDetail(id){
+  const r=routes.find(x=>x.id===id);if(!r)return;
+  const steps=r.steps||[],mine=r.authorId===me,liked=likes(r).includes(me);
+  const link=typeof r.link==="string"&&r.link.startsWith("https://")?r.link:"";
+  $("dCard").innerHTML=`<button class="x" data-close aria-label="Close">×</button>
+    <div><span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example, check before use</span>':""}</div>
+    <h2>${esc(r.title)}</h2>
+    <div class="meta"><span><b>${esc(r.area)}</b></span>${r.centre?`<span>Test centre: ${esc(r.centre)}</span>`:""}<span>${esc(r.mins||"?")} min</span><span>Shared by ${esc(author(r))}</span></div>
+    <div style="margin-top:8px">${(r.skills||[]).map(s=>`<span class="pill">${esc(s)}</span>`).join("")}</div>
+    <div class="strip"><div class="step"><i></i><b>Start:</b> ${esc(r.start||"Not given")}</div>
+      ${steps.map((s,i)=>`<div class="step${/roundabout/i.test(s)?" rb":""}${i===steps.length-1?" end":""}"><i></i>${esc(s)}</div>`).join("")}</div>
+    ${r.notes?`<div class="notes">${esc(r.notes)}</div>`:""}
+    <div class="acts" style="margin-top:18px">
+      ${link?`<a class="btn go" href="${esc(link)}" target="_blank" rel="noopener">Open in Maps</a>`:""}
+      ${db&&me&&!mine?`<button class="btn" id="likeBtn">${liked?"✓ Marked useful":"▲ Useful"}</button>`:""}
+      <button class="btn" id="copyBtn">Copy steps</button>
+      ${mine||(r.sample&&db)?`<button class="btn" id="editBtn">Edit</button><button class="btn" id="delBtn">Delete</button>`:""}
+    </div><div class="err" id="dErr"></div>`;
+  $("detail").classList.add("open");
+  $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(`${r.title} (${r.area})\nStart: ${r.start||"-"}\n`+steps.map((s,i)=>`${i+1}. ${s}`).join("\n")+(link?`\n${link}`:""));$("copyBtn").textContent="Copied"}catch{$("dErr").textContent="Couldn't copy here."}};
+  if($("likeBtn"))$("likeBtn").onclick=async()=>{const l=likes(r);const next=l.includes(me)?l.filter(x=>x!==me):[...l,me];try{await db.collection("routes").doc(r.id).update({likes:next});closeAll()}catch{$("dErr").textContent="Couldn't save. You may only have view access."}};
+  if($("editBtn"))$("editBtn").onclick=()=>openForm(r);
+  if($("delBtn"))$("delBtn").onclick=async e=>{const b=e.currentTarget;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}try{await db.collection("routes").doc(r.id).delete();closeAll()}catch{$("dErr").textContent="Couldn't delete."}};
+}
+function openForm(r){
+  editing=r||null;formSkills=new Set(r?.skills||[]);drawChips();
+  $("formTitle").textContent=r?"Edit route":"Share a route";$("saveBtn").textContent=r?"Save changes":"Share route";
+  $("iTitle").value=r?.title||"";$("iArea").value=r?.area||selTown||"";$("iCentre").value=r?.centre||"";$("iLevel").value=r?.level||"Beginner";
+  $("iMins").value=r?.mins||40;$("iStart").value=r?.start||"";$("iSteps").value=(r?.steps||[]).join("\n");$("iLink").value=r?.link||"";$("iNotes").value=r?.notes||"";
+  $("fErr").textContent=db?"":"Sharing needs you to be signed in to Claude.";
+  $("detail").classList.remove("open");$("add").classList.add("open");$("iTitle").focus();
+}
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!db){$("fErr").textContent="Sharing needs you to be signed in to Claude.";return}
+  const steps=$("iSteps").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,40);
+  const link=$("iLink").value.trim();
+  if(!steps.length){$("fErr").textContent="Add at least one junction.";return}
+  if(link&&!link.startsWith("https://")){$("fErr").textContent="The map link must start with https://";return}
+  const data={title:$("iTitle").value.trim(),area:$("iArea").value.trim(),centre:$("iCentre").value.trim(),level:$("iLevel").value,
+    mins:Math.max(5,Math.min(240,+$("iMins").value||40)),start:$("iStart").value.trim(),steps,link,notes:$("iNotes").value.trim(),skills:[...formSkills]};
+  $("saveBtn").disabled=true;
+  try{
+    if(editing)await db.collection("routes").doc(editing.id).update(data);
+    else await db.collection("routes").doc("r"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({...data,authorId:me,createdAt:Date.now(),likes:[]});
+    closeAll();
+  }catch{$("fErr").textContent="Couldn't save. Ask the owner for Contributor access."}
+  finally{$("saveBtn").disabled=false}
+});
+function closeAll(){$("detail").classList.remove("open");$("add").classList.remove("open")}
+document.addEventListener("click",e=>{if(e.target.closest("[data-close]")||e.target.classList.contains("panel"))closeAll();if(!e.target.closest(".search"))$("drop").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeAll();$("drop").classList.remove("on")}});
+
+/* ---------- data ---------- */
+async function loadNames(){
+  if(!user)return;
+  const ids=[...new Set(all.map(r=>r.authorId).filter(x=>x&&!names[x]))];
+  if(!ids.length)return;
+  try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";renderList();redraw()}catch{}
+}
+/* ---------- on-device storage (used when not opened from Claude) ---------- */
+function localDb(){
+  const K="lessonRoutes.local.v1";let subs=[];
+  const load=()=>{try{return JSON.parse(localStorage.getItem(K)||"{}")}catch{return{}}};
+  const emit=()=>{const o=load(),docs=Object.entries(o).map(([id,d])=>({id,data:()=>d}));subs.forEach(f=>f({docs}))};
+  const put=o=>{localStorage.setItem(K,JSON.stringify(o));setTimeout(emit,0)};
+  return{collection:()=>({
+    onSnapshot(f){subs.push(f);setTimeout(emit,0);return()=>{subs=subs.filter(x=>x!==f)}},
+    doc:id=>({async set(d){const o=load();o[id]=d;put(o)},async update(d){const o=load();o[id]={...o[id],...d};put(o)},async delete(){const o=load();delete o[id];put(o)}})
+  })};
+}
+(async()=>{
+  homeView();draw();renderList();
+  const timer=setTimeout(()=>{$("sSub").textContent="Still loading… check your connection."},10000);
+  try{if(window.claude&&claude.use){db=await claude.use("db");user=await claude.use("user")}}catch{}
+  if(user){try{me=await user.id()}catch{}}
+  // Outside Claude (e.g. the Vanguard app on your own link): keep areas and routes on this device.
+  if(!db||!me){db=localDb();user=null;me="me"}
+  db.collection("routes").onSnapshot(snap=>{
+    clearTimeout(timer);
+    const docs=snap.docs||snap||[];
+    all=docs.map(d=>({id:d.id,...(typeof d.data==="function"?d.data():d.data)}));
+    areas=all.filter(d=>d.kind==="area"&&isFinite(+d.lat)&&isFinite(+d.lon)&&+d.miles>0);
+    routes=all.filter(d=>d.kind!=="area");
+    renderList();redraw();loadNames();
+  },()=>{clearTimeout(timer);$("sSub").textContent="Couldn't load right now."});
+})();
+}
+</script>
+</body>
+</html>
