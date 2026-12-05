@@ -121,6 +121,39 @@ button.s{color:var(--warn)}
 .upsell{background:var(--chip);border-radius:12px;padding:14px;display:grid;gap:8px}
 </style>
 
+
+<style>
+/* Full-screen mode: the diagram fills the screen; everything else lives behind the ⋮ menu.
+   Context bars (colours, turn/delete) float at the bottom only while they're needed. */
+body.fs{overflow:hidden}
+body.fs .app{display:block;padding:0;max-width:none}
+body.fs .app>header,body.fs .app>footer{display:none}
+body.fs .stage{position:fixed;inset:0;border:0;border-radius:0;padding:0;background:#2b3a2e;display:grid;place-items:center}
+body.fs .wrap{width:min(100vw,calc(100vh*1.4286));width:min(100vw,calc(100dvh*1.4286))}
+body.fs canvas{border-radius:0}
+body.fs .guide{border-radius:0}
+.fs-btn{position:fixed;z-index:5;width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.94);color:#1c2420;border:0;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+.fs-btn svg{width:26px;height:26px}
+#fs-dots{top:10px;right:10px}
+#fs-play{bottom:10px;left:10px}
+#fs-ctx{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:4;width:min(640px,calc(100% - 140px));display:grid;gap:6px}
+#fs-ctx .ctx{background:rgba(255,255,255,.96);color:#1c2420;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+#fs-legend{position:fixed;top:10px;left:10px;right:72px;z-index:4;pointer-events:none}
+#fs-legend .legend{display:inline-flex;background:rgba(255,255,255,.92);color:#1c2420}
+.fs-menu{position:fixed;top:0;right:0;bottom:0;z-index:8;width:min(460px,100%);background:var(--bg);overflow:auto;
+  padding:12px 12px 40px;display:grid;gap:10px;align-content:start;box-shadow:-8px 0 30px rgba(0,0,0,.3)}
+.fs-scrim{position:fixed;inset:0;z-index:7;background:var(--scrim)}
+.fs-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fs-head h2{font-family:var(--display);font-size:20px;margin:0}
+.fs-menu aside{border:0;padding:0;background:none}
+.fs-menu .main-tools{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:10px}
+.fs-menu #scene-btn{width:100%}
+.fs-menu footer{font-size:12px;color:var(--muted)}
+.fs-tip{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:600px){#fs-ctx{width:calc(100% - 20px);bottom:72px}}
+</style>
+
 <div class="app">
   <header>
     <div>
@@ -1192,4 +1225,46 @@ function renderPanel(){
 lockTabs();loadScene(SCENES.some(s=>s.id===store.scene)&&canScene(store.scene)?store.scene:"tjunction");tabs();if(!store.seenGuide)showGuide();
 </script>
 
+
+<script>
+{
+/* Full-screen layout: move the existing controls into a ⋮ menu (their buttons keep working as before). */
+const q=id=>document.getElementById(id);
+const stage=document.querySelector(".stage"),app=document.querySelector(".app");
+document.body.classList.add("fs");
+const svg=(d,fill)=>`<svg viewBox="0 0 24 24" ${fill?'fill="currentColor"':'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'} aria-hidden="true">${d}</svg>`;
+const dots=document.createElement("button");dots.id="fs-dots";dots.className="fs-btn";dots.setAttribute("aria-label","Menu: scenes, tools and coaching notes");dots.setAttribute("aria-haspopup","dialog");
+dots.innerHTML=svg('<circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/>',1);
+const play=document.createElement("button");play.id="fs-play";play.className="fs-btn";play.setAttribute("aria-label","Show example");play.title="Show example";
+play.innerHTML=svg('<path d="M8 5l11 7-11 7z"/>',1);
+const ctxBox=document.createElement("div");ctxBox.id="fs-ctx";
+const legBox=document.createElement("div");legBox.id="fs-legend";
+const scrim=document.createElement("div");scrim.className="fs-scrim";scrim.hidden=true;
+const menu=document.createElement("div");menu.className="fs-menu";menu.hidden=true;menu.setAttribute("role","dialog");menu.setAttribute("aria-label","Menu");
+menu.innerHTML='<div class="fs-head"><h2>Vanguard Instructor Tools</h2><button id="fs-close">Close</button></div><div class="main-tools"></div><p class="fs-tip">Tip: turn your phone sideways for the biggest diagram.</p>';
+const tools=menu.querySelector(".main-tools");
+// Scene picker, example controls, tool dock, More options, save-name box and hint go in the menu.
+[".scenebar",".showbar",".dock"].forEach(sel=>tools.append(stage.querySelector(sel)));
+["ctx-more","ctx-savediag","hint"].forEach(id=>tools.append(q(id)));
+const helpRow=document.createElement("div");helpRow.className="seg";helpRow.append(q("help-btn"));tools.append(helpRow);
+menu.append(document.querySelector("aside"),app.querySelector("footer"));
+// Bars that only appear while you draw or have something selected float over the diagram.
+["ctx-draw","ctx-photo","ctx-sel"].forEach(id=>ctxBox.append(q(id)));
+legBox.append(q("legend"));
+document.body.append(scrim,menu,dots,play,ctxBox,legBox);
+let lastFocus=null;
+const open=()=>{lastFocus=document.activeElement;menu.hidden=scrim.hidden=false;dots.setAttribute("aria-expanded","true");q("fs-close").focus()};
+const close=()=>{menu.hidden=scrim.hidden=true;dots.setAttribute("aria-expanded","false");(lastFocus&&lastFocus!==document.body?lastFocus:dots).focus();window.dispatchEvent(new Event("resize"))};
+dots.onclick=open;q("fs-close").onclick=close;scrim.onclick=close;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden)close()});
+// Close the menu after the choices that change the diagram, so you see the result straight away.
+["ex","play","restart","t-move","t-route","t-pen","t-arrow","t-label","clear","reset"].forEach(id=>{const b=q(id);if(b)b.addEventListener("click",()=>setTimeout(close,0))});
+// Scene picker and Add sheet open above the menu; close the menu when they do.
+["scene-btn","add-btn"].forEach(id=>{const b=q(id);if(b)b.addEventListener("click",()=>{menu.hidden=scrim.hidden=true})});
+// Floating ▶ mirrors "Show example".
+play.onclick=()=>q("ex").click();
+const exWatch=new MutationObserver(()=>{play.hidden=q("ex").hidden});exWatch.observe(q("ex"),{attributes:true,attributeFilter:["hidden"]});play.hidden=q("ex").hidden;
+window.dispatchEvent(new Event("resize"));
+}
+</script>
 </body></html>
