@@ -522,7 +522,7 @@ function locate(cb){
     if(map){if(!hereMark){const el=document.createElement("div");el.className="here";hereMark=new maplibregl.Marker({element:el})}hereMark.setLngLat([lo,la]).addTo(map)}
     cb(la,lo)},()=>hint("Couldn't get your location. Check location is allowed for this app."),{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
-$("loc").onclick=()=>locate((la,lo)=>{if(ed)setEdPoint(la,lo,true);else goTo(la,lo,15)});
+$("loc").onclick=()=>locate((la,lo)=>{if(drawing){drawing.pts.push([lo,la]);goTo(la,lo,15);rebuildDraw()}else if(ed)setEdPoint(la,lo,true);else goTo(la,lo,15)});
 $("zin").onclick=()=>map&&map.zoomIn();$("zout").onclick=()=>map&&map.zoomOut();
 function fitAll(){
   const list=areas.length?areas:[];
@@ -617,7 +617,8 @@ function renderList(){
 $("body").addEventListener("click",e=>{
   const f=e.target.closest("[data-f],[data-m]");if(f){if(f.dataset.m){rMine=!rMine}else{rLevel=f.dataset.f;if(!rLevel)rMine=false}renderList();return}
   const a=e.target.closest("[data-a]");if(a){selectArea(a.dataset.a);return}const r=e.target.closest("[data-r]");if(r)openRoute(r.dataset.r,true)});
-$("act").onclick=()=>tab==="adi"?openEd():openForm(null);
+$("act").onclick=()=>tab==="adi"?openEd():newRoute();
+function newRoute(){openForm(null);$("add").classList.remove("open");startDraw(true)}
 addEventListener("resize",setPeek);
 
 /* ---------- my area editor ---------- */
@@ -801,12 +802,12 @@ function stepText(s){const m=s.maneuver||{},t=m.type,mod=m.modifier||"",road=s.r
   if(t==="turn"||t==="fork"||t==="merge"||t==="on ramp"||t==="off ramp"||(t==="continue"&&/left|right|uturn/.test(mod)))return mod?dir+onto:null;
   return null}
 let drawSeq=0;
-function startDraw(){closeAll();stopPlay(false);if(rmode){rmode=null;$("rmode").classList.remove("on")}
-  drawing={pts:[],line:[],steps:[],at:[]};document.body.classList.add("drawing");$("sheet").classList.add("hide");$("dbar").classList.add("on");$("map").classList.add("placing");
+function startDraw(fresh){closeAll();stopPlay(false);if(rmode){rmode=null;$("rmode").classList.remove("on")}
+  drawing={pts:[],line:[],steps:[],at:[],fresh:fresh===true};document.body.classList.add("drawing");$("sheet").classList.add("hide");$("dbar").classList.add("on");$("map").classList.add("placing");
   clearJ();setLine([],false);syncMap();paintDraw()}
-function endDraw(){drawing=null;document.body.classList.remove("drawing");$("dbar").classList.remove("on");$("map").classList.remove("placing");$("sheet").classList.remove("hide");clearJ();setLine([],false);syncMap();$("add").classList.add("open")}
+function endDraw(reopen=true){drawing=null;document.body.classList.remove("drawing");$("dbar").classList.remove("on");$("map").classList.remove("placing");$("sheet").classList.remove("hide");clearJ();setLine([],false);syncMap();if(reopen)$("add").classList.add("open")}
 function paintDraw(){const d=drawing,mi=d.line.length>1?cum(d.line).pop()/MI:0;
-  $("dInfo").innerHTML=!d.pts.length?"<b>Tap where the route starts</b><br>Then tap along the roads you drive.":d.pts.length===1?"<b>Start set</b><br>Now tap the next turn or the end.":`<b>${mi.toFixed(1)} miles${d.steps.length?` · ${d.steps.length} junctions`:""}</b><br>Keep tapping to extend, or use it.`;
+  $("dInfo").innerHTML=!d.pts.length?"<b>Tap where the route starts</b><br>Or tap ◎ on the right to start where you are.":d.pts.length===1?"<b>Start set</b><br>Now tap the next turn or the end.":`<b>${mi.toFixed(1)} miles${d.steps.length?` · ${d.steps.length} junctions`:""}</b><br>Keep tapping to extend, or use it.`;
   $("dDone").disabled=d.pts.length<2;$("dUndo").disabled=!d.pts.length}
 async function rebuildDraw(){const d=drawing,seq=++drawSeq;clearJ();d.pts.forEach((p,i)=>addJ(p,i+1,"","wp"+(i?"":" first")));
   if(d.pts.length<2){d.line=[];d.steps=[];d.at=[];setLine([],false);paintDraw();return}
@@ -819,12 +820,12 @@ async function rebuildDraw(){const d=drawing,seq=++drawSeq;clearJ();d.pts.forEac
   if(seq!==drawSeq||!drawing)return;setLine(d.line,false);paintDraw()}
 $("iDraw").onclick=startDraw;
 $("dUndo").onclick=()=>{if(drawing&&drawing.pts.length){drawing.pts.pop();rebuildDraw()}};
-$("dCancel").onclick=endDraw;
+$("dCancel").onclick=()=>endDraw(!drawing?.fresh);
 $("dDone").onclick=()=>{const d=drawing;if(!d||d.pts.length<2)return;formLine=d.line.slice();formAt=d.steps.length?d.at.slice():null;
   if(d.steps.length&&(!$("iSteps").value.trim()||confirmReplace()))$("iSteps").value=d.steps.join("\n");
   if(!$("iArea").value.trim()){const [n,dk]=nearestTown([d.pts[0][1],d.pts[0][0]]);if(dk<=12)$("iArea").value=n}
   const mins=Math.round(cum(formLine).pop()/MI*2.5+5);if(+$("iMins").value===40)$("iMins").value=Math.min(240,mins);
-  endDraw();paintDrawInfo()};
+  const f=d.fresh;endDraw();paintDrawInfo();if(f)$("iTitle").focus()};
 function confirmReplace(){return !formAt||true}
 function paintDrawInfo(){$("drawInfo").textContent=formLine&&formLine.length>1?`Route drawn: ${(cum(formLine).pop()/MI).toFixed(1)} miles. Tap to redraw.`:"Draw the route on the map and the junctions fill in for you.";$("iDraw").textContent=formLine&&formLine.length>1?"Redraw":"Draw on map"}
 
