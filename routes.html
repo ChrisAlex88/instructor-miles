@@ -229,7 +229,7 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
 <div class="top">
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
-    <input id="q" type="search" placeholder="Search a town, street or postcode" autocomplete="off" aria-label="Search a place">
+    <input id="q" type="search" placeholder="Search a town, village or postcode" autocomplete="off" aria-label="Search a place">
     <button class="qx" id="qx" aria-label="Clear search">×</button>
     <div class="drop" id="drop" role="listbox"></div>
   </div>
@@ -661,14 +661,19 @@ async function online(q,signal){
 const covering=c=>areas.filter(a=>km(aLL(a),c)<=a.miles*MI).length;
 function paintDrop(waiting){
   const d=$("drop");
-  d.innerHTML=found.map((p,i)=>{const n=covering([p.lat,p.lon]);return `<button role="option" class="${i===hi?"act":""}" data-i="${i}"><span>${esc(p.name)}${p.sub?`<br><small>${esc(p.sub)}</small>`:""}</span><small>${n} instructor${n===1?"":"s"}</small></button>`}).join("")
+  d.innerHTML=found.map((p,i)=>{const sp=tab==="spots",n=sp?allSpots().filter(x=>km([x.lat,x.lon],[p.lat,p.lon])<=10*MI).length:covering([p.lat,p.lon]);return `<button role="option" class="${i===hi?"act":""}" data-i="${i}"><span>${esc(p.name)}${p.sub?`<br><small>${esc(p.sub)}</small>`:""}</span><small>${n} ${sp?"spot":"instructor"}${n===1?"":"s"}${sp?" near":""}</small></button>`}).join("")
     +(waiting?`<div class="wait">Searching…</div>`:found.length?"":`<div class="wait">No place found by that name</div>`);
   d.classList.add("on");
 }
 $("q").addEventListener("input",()=>{
   const q=$("q").value.trim();$("qx").classList.toggle("on",!!q);clearTimeout(qTimer);qAbort?.abort();
   if(!q){$("drop").classList.remove("on");return}
-  found=TOWNS.filter(t=>t[0].toLowerCase().includes(q.toLowerCase())).slice(0,5).map(t=>({name:t[0],sub:"",lat:t[1],lon:t[2]}));hi=0;
+  const ql=q.toLowerCase(),seen=new Set();found=[];
+  for(const t of TOWNS)if(t[0].toLowerCase().includes(ql)&&!seen.has(t[0])){seen.add(t[0]);found.push({name:t[0],sub:"",lat:t[1],lon:t[2]})}
+  for(const x of allSpots())if(x.town.toLowerCase().includes(ql)&&!seen.has(x.town)){seen.add(x.town);found.push({name:x.town,sub:"",lat:x.lat,lon:x.lon})}
+  const qp=q.replace(/\s+/g,"").toUpperCase();
+  if(qp.length>=3)for(const x of allSpots())if(String(x.pc||"").replace(/\s+/g,"").startsWith(qp)&&found.length<8)found.push({name:x.pc,sub:x.name+", "+x.town,lat:x.lat,lon:x.lon});
+  found=found.slice(0,8);hi=0;
   const go=street&&q.length>=3;paintDrop(go);
   if(go)qTimer=setTimeout(async()=>{qAbort=new AbortController();try{const more=await online(q,qAbort.signal);
     for(const p of more)if(!found.some(f=>km([f.lat,f.lon],[p.lat,p.lon])<0.3))found.push(p);}catch{}if($("q").value.trim()===q)paintDrop(false)},450);
@@ -682,7 +687,7 @@ function pickPlace(p){if(!p)return;
   $("q").value=p.name;$("qx").classList.add("on");$("drop").classList.remove("on");$("q").blur();
   if(ed){setEdPoint(p.lat,p.lon,true);return}
   if(spEd){setSpPoint(+p.lat,+p.lon,true);return}
-  sel={name:p.name,lat:+p.lat,lon:+p.lon};selArea=null;openSheet(true);renderList();syncMap();goTo(sel.lat,sel.lon,13)}
+  sel={name:p.name,lat:+p.lat,lon:+p.lon};selArea=null;selSpot=null;openSheet(true);renderList();syncMap();goTo(sel.lat,sel.lon,tab==="spots"?11:13)}
 function selectArea(id,move=true){selArea=id;sel=null;$("q").value="";$("qx").classList.remove("on");tab="adi";setTabs();openSheet(true);renderList();syncMap();
   const a=areas.find(x=>x.id===id);if(a&&move)fitTo(circBounds(+a.lat,+a.lon,a.miles*MI))}
 
@@ -764,17 +769,20 @@ function renderList(){
   }else if(tab==="spots"){
     $("act").textContent="Share a spot";$("act").className="main";
     const every=allSpots(),towns=[...new Set(every.map(x=>x.town))].sort();if(sTown&&!towns.includes(sTown))sTown="";
-    const list=every.filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown));
-    $("sTitle").textContent="Lesson spots";
-    $("sSub").textContent=`${list.length} places to practise · tap one to see it`;
+    if(sel)sTown="";
+    let list=every.filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown));
+    if(sel){list=list.map(x=>({...x,d:km([x.lat,x.lon],tc)/MI})).filter(x=>x.d<=10).sort((a,b)=>a.d-b.d)}
+    $("sTitle").innerHTML=sel?`Spots near ${esc(sel.name)}${clr}`:"Lesson spots";
+    $("sSub").textContent=sel?`${list.length} within 10 miles, nearest first`:`${list.length} places to practise · tap one to see it`;
     const chip=(lab,on,v)=>`<button class="chip" aria-pressed="${on}" data-sl="${v}">${esc(lab)}</button>`;
     let town="";
-    $("body").innerHTML=`<select class="tsel" id="sTown" aria-label="Town"><option value="">All towns (${towns.length})</option>${towns.map(t=>`<option${t===sTown?" selected":""}>${esc(t)}</option>`).join("")}</select><div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
-      list.map(x=>{const [ln,c]=SPOT_LV[x.lv];const h=x.town!==town?`<div class="sptown">${esc(x.town)}</div>`:"";town=x.town;
+    const tsel=sel?"":`<select class="tsel" id="sTown" aria-label="Town"><option value="">All towns (${towns.length})</option>${towns.map(t=>`<option${t===sTown?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+    $("body").innerHTML=`${tsel}<div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
+      list.map(x=>{const [ln,c]=SPOT_LV[x.lv];const h=sel?"":x.town!==town?`<div class="sptown">${esc(x.town)}</div>`:"";town=x.town;
         const by=x.sample?"Suggested":x.mine?"Shared by you":"Shared by "+(names[x.by]||"an instructor");
-        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${x.note?`<p>${esc(x.note)}</p>`:""}<p style="font-size:13px">${esc(by)}</p>
+        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${sel?`<small style="color:var(--mute)"> · ${esc(x.town)} · ${x.d.toFixed(1)} mi away</small>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}<p style="font-size:13px">${esc(by)}</p>
           <span class="mine"><a href="${mapsLink(x.pc||(x.lat+","+x.lon))}" target="_blank" rel="noopener">Open in Maps</a>${x.mine?`<button data-spe="${esc(x.id)}">Edit</button>`:""}</span></span></div>`}).join("")
-      +(list.length?"":`<div class="empty">No spots at this level yet.</div>`);
+      +(list.length?"":`<div class="empty">${sel?"No spots within 10 miles yet. Tap <b>Share a spot</b> to add one.":"No spots at this level yet."}</div>`);
   }else{
     $("act").textContent="Share a route";$("act").className="main";
     $("sTitle").innerHTML=sel?`Routes near ${esc(sel.name)}${clr}`:"Lesson routes";
