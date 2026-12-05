@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}#pro-btn{display:none!important}
+</style></head><body>
 <title>Vanguard Instructor Tools</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
@@ -899,7 +900,8 @@ const CAR_COLORS=["#c3c9cf","#8d959c","#ded6c6","#666e75"];const OTHER="#56616b"
 const $=s=>document.querySelector(s);
 const FREE_SCENES=["tjunction","crossroads","roundabout","zebra","parallel"];
 const PRO_TABS=["lesson","fix","reflect","part3"];
-const isPro=()=>!!(typeof store!=="undefined"&&store.pro);
+// The whole app is paid now: anyone who reaches Teaching tools has it in their plan, so everything is open.
+const isPro=()=>true;
 const canScene=id=>isPro()||FREE_SCENES.includes(id);
 const el=(tag,attrs={},kids=[])=>{const n=document.createElement(tag);for(const k in attrs){if(k==="text")n.textContent=attrs[k];else if(k==="on")for(const ev in attrs.on)n.addEventListener(ev,attrs.on[ev]);else n.setAttribute(k,attrs[k])}(Array.isArray(kids)?kids:[kids]).forEach(c=>c&&n.appendChild(typeof c==="string"?document.createTextNode(c):c));return n};
 const list=(arr)=>el("ul",{},arr.map(t=>el("li",{text:t})));
