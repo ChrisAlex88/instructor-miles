@@ -60,6 +60,14 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
 .btn:disabled{opacity:.4}
 .btn.quiet{background:transparent;color:var(--accent);font-weight:600;font-size:15px;padding:10px}
 .test{font-size:13px;background:light-dark(#fff4d6,#3a3220);color:light-dark(#6b5000,#f3d68a);border-radius:10px;padding:8px 10px}
+.invite{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.invite h2{margin:0;font-size:18px}
+.dots{display:flex;gap:8px}
+.dots span{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}
+.dots span.on{background:#30b158;border-color:#30b158}
+.code{font:700 20px ui-monospace,Menlo,monospace;letter-spacing:.12em}
+.btn.small{font-size:15px;padding:11px}
+.was{text-decoration:line-through;color:var(--muted);font-size:18px;font-weight:600;margin-right:6px}
 .lockicon{font-size:44px;text-align:center;margin-top:30px}
 .lockpanel{text-align:center}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -76,6 +84,14 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
       <button class="btn" id="buy">Subscribe</button>
       <p class="test" id="testNote">Test mode: no money is taken.</p>
       <button class="btn quiet" id="cancel" hidden>Cancel my plan</button>
+      <div class="invite">
+        <h2>Invite 3 instructors, get all 3 sections for £9.99</h2>
+        <p id="inviteP"></p>
+        <div class="dots" id="dots" aria-hidden="true"></div>
+        <p>Your code: <span class="code" id="myCode"></span></p>
+        <button class="btn small" id="share">Share my invite link</button>
+        <button class="btn quiet" id="fakeFriend">Test: pretend a friend joined</button>
+      </div>
     </div>
   </section>
   <section class="panel lockpanel" id="lockPanel">
@@ -123,6 +139,35 @@ function setPlan(p){ try{ localStorage.setItem("vanguard.plan", JSON.stringify(p
 const unlocked = tab => getPlan().sections.includes(tab);
 let picked = new Set(getPlan().sections);
 const money = n => "£" + n.toFixed(2);
+// ---- Invite friends ----
+// When 3 instructors you invited are paying, all 3 sections cost £9.99 instead of £14.99.
+// TEST_MODE: the count is kept on this phone only. Real counting needs the payment service.
+const REWARD_FRIENDS = 3, REWARD_PRICE = 9.99;
+function myCode(){
+  let c = null; try{ c = localStorage.getItem("vanguard.code"); }catch(_){}
+  if(!c){ const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; c = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => a[b % a.length]).join(""); try{ localStorage.setItem("vanguard.code", c); }catch(_){} }
+  return c;
+}
+const friends = () => { try{ return +localStorage.getItem("vanguard.friends") || 0; }catch(_){ return 0; } };
+const rewarded = () => friends() >= REWARD_FRIENDS;
+const priceFor = n => n === 3 && rewarded() ? REWARD_PRICE : PRICES[n];
+// Someone opened an invite link: remember who invited them.
+(() => { const r = new URLSearchParams(location.search).get("ref"); if(r && r !== myCode()) try{ localStorage.setItem("vanguard.invitedBy", r.slice(0,12)); }catch(_){} })();
+function paintInvite(){
+  const n = Math.min(friends(), REWARD_FRIENDS);
+  document.getElementById("myCode").textContent = myCode();
+  document.getElementById("inviteP").textContent = rewarded() ? "Well done! 3 friends joined. All 3 sections are now £9.99 a month." : n + " of 3 friends joined so far.";
+  const d = document.getElementById("dots"); d.textContent = "";
+  for(let i=0;i<REWARD_FRIENDS;i++){ const sp = document.createElement("span"); if(i<n){ sp.className = "on"; sp.textContent = "✓"; } d.append(sp); }
+  document.getElementById("fakeFriend").hidden = !TEST_MODE || rewarded();
+}
+document.getElementById("share").onclick = async () => {
+  const url = location.origin + location.pathname + "?ref=" + myCode();
+  const text = "Try Vanguard, the app for driving instructors. Use my code " + myCode() + ": ";
+  try{ if(navigator.share){ await navigator.share({title:"Vanguard", text, url}); return; } }catch(_){ return; }
+  try{ await navigator.clipboard.writeText(text + url); document.getElementById("share").textContent = "Link copied"; }catch(_){ prompt("Copy your link:", url); }
+};
+document.getElementById("fakeFriend").onclick = () => { try{ localStorage.setItem("vanguard.friends", String(friends()+1)); }catch(_){} paintPlan(); };
 function paintPlan(){
   const box = document.getElementById("picks"); box.textContent = "";
   for(const k in PAGES){
@@ -134,13 +179,15 @@ function paintPlan(){
     box.append(b);
   }
   const n = picked.size, have = getPlan().sections;
-  document.getElementById("price").innerHTML = n ? money(PRICES[n]) + " <small>a month · " + n + " section" + (n>1?"s":"") + "</small>" : "<small>Pick at least one section</small>";
+  const was = priceFor(n) !== PRICES[n] ? '<span class="was">' + money(PRICES[n]) + '</span>' : "";
+  document.getElementById("price").innerHTML = n ? was + money(priceFor(n)) + " <small>a month · " + n + " section" + (n>1?"s":"") + "</small>" : "<small>Pick at least one section</small>";
   const same = have.length === n && have.every(k => picked.has(k));
   const buy = document.getElementById("buy");
   buy.disabled = !n || same;
   buy.textContent = same ? "This is your plan" : have.length ? "Change my plan" : "Subscribe";
   document.getElementById("cancel").hidden = !have.length;
   document.getElementById("testNote").hidden = !TEST_MODE;
+  paintInvite();
 }
 async function startCheckout(sections){
   if(TEST_MODE) return true;
