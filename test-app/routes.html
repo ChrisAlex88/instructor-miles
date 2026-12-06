@@ -107,6 +107,18 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .sprow p{margin:3px 0 0;color:var(--mute);font-size:14px;line-height:1.35}
 .sprow a{display:inline-block;margin-top:6px;font-size:14px;font-weight:600;color:var(--blue);text-decoration:none;min-height:32px;line-height:32px}
 .sprow .mine{display:flex;gap:8px;margin-top:4px}.sprow .mine button{border:0;background:none;color:var(--blue);font-weight:600;font-size:14px;min-height:32px;padding:0}
+.sk{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--blue);margin:5px 5px 0 0;white-space:nowrap}
+.when{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:13px;font-weight:600;color:var(--ink)}
+.when svg{width:15px;height:15px;flex:none;stroke:var(--mute);fill:none;stroke-width:2}
+.plancta{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;margin:2px 0 10px;padding:14px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#0a84ff,#1f3a8f);box-shadow:0 6px 18px rgb(10 132 255/.28);cursor:pointer}
+.plancta svg{width:30px;height:30px;flex:none;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.plancta b{display:block;font-size:17px}.plancta small{display:block;font-size:13px;opacity:.85;line-height:1.3}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.skpick{display:flex;flex-wrap:wrap;gap:6px}.skpick button{border:2px solid var(--line);background:var(--card);border-radius:99px;min-height:36px;padding:0 12px;font-size:14px;font-weight:500}
+.skpick button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+#planP .card{display:grid;gap:14px}
+#planP h2{margin:0}
+.plst{display:grid;gap:6px}.plst div{display:flex;gap:10px;align-items:flex-start;font-size:14px}.plst i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:12px}
 .tsel{width:100%;min-height:46px;margin:4px 0 8px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
 .sptown{margin:14px 0 2px;font-size:13px;font-weight:700;color:var(--mute);text-transform:none}
 .empty{padding:22px 6px;color:var(--mute);text-align:center}
@@ -266,6 +278,8 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
     <label class="fl">Place or road<input id="spName" maxlength="60" placeholder="e.g. Wildmere Industrial Estate"></label>
     <label class="fl">Postcode<input id="spPc" maxlength="9" placeholder="OX16 3JU" autocapitalize="characters"></label>
     <div class="fl">Level<div class="seg" id="spLv"><button type="button" data-l="B">Beginner</button><button type="button" data-l="I">Intermediate</button><button type="button" data-l="T">Test ready</button></div></div>
+    <div class="fl">Good for (pick any)<div class="skpick" id="spSk"></div></div>
+    <label class="fl">Best time to go<input id="spWhen" maxlength="60" placeholder="e.g. Evenings and weekends"></label>
     <label class="fl">Tip for other instructors<input id="spNote" maxlength="140" placeholder="Quiet at weekends. Good for moving off and stopping."></label>
     <div class="err" id="spErr"></div>
     <div class="acts"><button class="btn go" id="spSave">Share spot</button><button class="btn" id="spCancel">Cancel</button><button class="btn" id="spDel" hidden>Delete</button></div>
@@ -307,6 +321,16 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
     <button class="sq" id="dCancel" aria-label="Cancel drawing"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 </section>
+<div class="panel" id="planP" role="dialog" aria-modal="true" aria-label="Plan a lesson"><div class="card">
+  <button class="x" data-close aria-label="Close">×</button>
+  <div><h2>Plan a lesson</h2><p style="margin:4px 0 0;color:var(--mute)">Pick where you start and your pupil's level. The app links 3 or 4 nearby spots into one route, starting with an easier warm-up.</p></div>
+  <label class="fl">Start from<select class="tsel" id="plFrom"></select></label>
+  <div class="fl">Pupil's level<div class="seg" id="plLv"><button type="button" data-l="B" aria-pressed="true">Beginner</button><button type="button" data-l="I">Intermediate</button><button type="button" data-l="T">Test ready</button></div></div>
+  <div class="frow"><div class="fl">Stops<div class="seg" id="plN"><button type="button" data-n="3" aria-pressed="true">3</button><button type="button" data-n="4">4</button></div></div>
+  <div class="fl">Focus on<select class="tsel" id="plSk" style="margin:0"></select></div></div>
+  <div class="err" id="plErr"></div>
+  <div class="acts"><button class="btn go" id="plGo">Build the route</button><button class="btn" type="button" data-close>Cancel</button></div>
+</div></div>
 <div class="panel" id="detail" role="dialog" aria-modal="true" aria-label="Route"><div class="card" id="dCard"></div></div>
 <div class="panel" id="add" role="dialog" aria-modal="true" aria-label="Share a route"><div class="card">
   <button class="x" data-close aria-label="Close">×</button>
@@ -490,10 +514,25 @@ const SPOTS=[
  ["Woodstock", "Market Place", "OX20 1TA", 51.84771, -1.355937, "I", "Busy small town by Blenheim. Pedestrians, parked cars and the A44."],
  ["Wroxton", "Wroxton village, by the A422", "OX15 6QA", 52.074122, -1.39386, "I", "Village roads that join the fast A422. Judging gaps at busy junctions."]
 ];
+/* Skills and best times are worked out from each spot's own description, so they say nothing the note doesn't. */
+const SPOT_SKILLS=[["Moving off & stopping",/moving off|stopping|first gear|clutch control/i],["Junctions",/junction|turns?\b|left turns|emerging/i],["Roundabouts",/roundabout/i],
+  ["Hill starts",/hill|slope/i],["Meeting traffic",/parked cars|meeting|narrow|give way|giving way/i],["Manoeuvres",/turning in the road|reverse|manoeuvre|bay park|parking/i],
+  ["Crossings & lights",/crossing|traffic lights|lights/i],["Lane discipline",/lane/i],["Dual carriageway",/dual carriageway|bypass|A34|A43\b|M40/i],
+  ["Country roads",/country|rural|bends|national speed|village roads|lanes/i],["Faster roads",/fast|A4\d\d|A3\d\d|A44|A361|A422|A41\b/i],["Test routes",/test route|test centre|test-route/i],
+  ["Town centre",/town centre|market|busy/i],["Judging gaps",/gaps?\b|judg/i]];
+const skillsOf=x=>Array.isArray(x.skills)&&x.skills.length?x.skills:SPOT_SKILLS.filter(([,r])=>r.test((x.name||"")+" "+(x.note||""))).map(([n])=>n).slice(0,4);
+const whenOf=x=>{if(x.when)return x.when;const t=(x.name||"")+" "+(x.note||"");
+  if(/avoid weekend/i.test(t))return"Weekdays, away from weekend peaks";
+  if(/evening|weekend/i.test(t))return"Evenings and weekends";
+  if(/school/i.test(t))return"Outside school run times";
+  if(x.lv==="T"||/test|town centre|busy|centre|market/i.test(t))return"Avoid rush hour and school runs (8–9:15am, 3–4:30pm)";
+  if(x.lv==="B")return"Daytime, outside school run times";return"Off-peak, mid-morning or early afternoon"};
+const CLOCK='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+let sSkill="",plan=null;
 let sLevel="",sTown="",selSpot=null,spotMarks=new Map(),userSpots=[],spEd=null,spMark=null;
 // suggested spots + spots instructors shared, in one shape
 const allSpots=()=>[...SPOTS.map((x,i)=>({id:"s"+i,town:x[0],name:x[1],pc:x[2],lat:x[3],lon:x[4],lv:x[5],note:x[6],sample:true})),
-  ...userSpots.map(d=>{const [n,dk]=nearestTown([+d.lat,+d.lon]);return{id:d.id,town:d.town||(dk<=15?n:"Other places"),name:d.name,pc:d.pc,lat:+d.lat,lon:+d.lon,lv:d.lv,note:d.note,mine:d.authorId===me,by:d.authorId}})]
+  ...userSpots.map(d=>{const [n,dk]=nearestTown([+d.lat,+d.lon]);return{id:d.id,town:d.town||(dk<=15?n:"Other places"),name:d.name,pc:d.pc,lat:+d.lat,lon:+d.lon,lv:d.lv,note:d.note,skills:d.skills,when:d.when,mine:d.authorId===me,by:d.authorId}})]
   .filter(x=>SPOT_LV[x.lv]&&isFinite(x.lat)&&isFinite(x.lon)).sort((a,b)=>a.town.localeCompare(b.town));
 const mapsLink=pc=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(pc);
 const EXAMPLES=[{id:"ex-bloxham",sample:true,title:"Bloxham to Banbury, A361",area:"Banbury",level:"Beginner",mins:20,start:"Bloxham village",
@@ -718,7 +757,8 @@ function openSpEd(x){
   const c=x?[x.lat,x.lon]:(sel?[sel.lat,sel.lon]:map?[map.getCenter().lat,map.getCenter().lng]:tLL("Banbury"));
   spEd={id:x?.id||null,lat:c[0],lon:c[1],lv:x?.lv||"B",nameTyped:!!x,pcTyped:!!x};setSpLv(spEd.lv);
   $("spTitle").textContent=x?"Edit your spot":"Share a lesson spot";$("spSave").textContent=x?"Save changes":"Share spot";
-  $("spName").value=x?.name||"";$("spPc").value=x?.pc||"";$("spNote").value=x?.note||"";$("spErr").textContent="";
+  $("spName").value=x?.name||"";$("spPc").value=x?.pc||"";$("spNote").value=x?.note||"";$("spWhen").value=x?.when||"";
+  spEd.skills=x?skillsOf(x).slice():[];$("spSk").innerHTML=SPOT_SKILLS.map(([n])=>`<button type="button" aria-pressed="${spEd.skills.includes(n)}">${esc(n)}</button>`).join("");$("spErr").textContent="";
   $("spDel").hidden=!x;$("spDel").textContent="Delete";delete $("spDel").dataset.sure;
   $("sheet").style.display="none";$("spEd").classList.add("on");$("map").classList.add("placing");
   syncMap();hint("Tap the map where the spot is",4000);
@@ -727,6 +767,8 @@ function openSpEd(x){
 function closeSpEd(){spEd=null;spMark&&spMark.remove();spMark=null;$("spEd").classList.remove("on");$("sheet").style.display="";$("map").classList.remove("placing");$("hint").classList.remove("on");renderList();syncMap()}
 $("spName").oninput=()=>{if(spEd)spEd.nameTyped=true};$("spPc").oninput=()=>{if(spEd)spEd.pcTyped=true};
 $("spCancel").onclick=closeSpEd;
+$("spSk").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!spEd)return;const n=b.textContent;spEd.skills=spEd.skills||[];
+  spEd.skills=spEd.skills.includes(n)?spEd.skills.filter(k=>k!==n):[...spEd.skills,n];b.setAttribute("aria-pressed",spEd.skills.includes(n))});
 $("spSave").onclick=async()=>{
   if(!spMark){$("spErr").textContent="Tap the map to place the spot first.";return}
   const name=$("spName").value.trim(),pc=$("spPc").value.trim().toUpperCase(),note=$("spNote").value.trim();
@@ -734,7 +776,7 @@ $("spSave").onclick=async()=>{
   $("spSave").disabled=true;
   const id=spEd.id||("sp"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
   const [n,dk]=nearestTown([spEd.lat,spEd.lon]);
-  try{await db.collection("routes").doc(id).set({kind:"spot",authorId:me,name,pc,note,lv:spEd.lv,lat:+spEd.lat.toFixed(5),lon:+spEd.lon.toFixed(5),town:dk<=15?n:"",createdAt:Date.now()});
+  try{await db.collection("routes").doc(id).set({kind:"spot",authorId:me,name,pc,note,lv:spEd.lv,skills:spEd.skills||[],when:$("spWhen").value.trim(),lat:+spEd.lat.toFixed(5),lon:+spEd.lon.toFixed(5),town:dk<=15?n:"",createdAt:Date.now()});
     closeSpEd();tab="spots";setTabs();focusSpot(id);hint("Spot shared")}
   catch{$("spErr").textContent="Couldn't save. Ask the owner for Contributor access."}finally{$("spSave").disabled=false}};
 $("spDel").onclick=async e=>{const b=e.currentTarget;if(!spEd?.id)return;if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Tap again to delete";return}
@@ -770,17 +812,19 @@ function renderList(){
     $("act").textContent="Share a spot";$("act").className="main";
     const every=allSpots(),towns=[...new Set(every.map(x=>x.town))].sort();if(sTown&&!towns.includes(sTown))sTown="";
     if(sel)sTown="";
-    let list=every.filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown));
+    const allSk=[...new Set(every.flatMap(skillsOf))].sort();if(sSkill&&!allSk.includes(sSkill))sSkill="";
+    let list=every.filter(x=>(!sLevel||x.lv===sLevel)&&(!sTown||x.town===sTown)&&(!sSkill||skillsOf(x).includes(sSkill)));
     if(sel){list=list.map(x=>({...x,d:km([x.lat,x.lon],tc)/MI})).filter(x=>x.d<=10).sort((a,b)=>a.d-b.d)}
     $("sTitle").innerHTML=sel?`Spots near ${esc(sel.name)}${clr}`:"Lesson spots";
     $("sSub").textContent=sel?`${list.length} within 10 miles, nearest first`:`${list.length} places to practise · tap one to see it`;
     const chip=(lab,on,v)=>`<button class="chip" aria-pressed="${on}" data-sl="${v}">${esc(lab)}</button>`;
     let town="";
-    const tsel=sel?"":`<select class="tsel" id="sTown" aria-label="Town"><option value="">All towns (${towns.length})</option>${towns.map(t=>`<option${t===sTown?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
+    const tsel=`<button class="plancta" id="planBtn"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/></svg><span><b>Plan a lesson</b><small>Pick a level and get a route linking 3 or 4 spots</small></span></button>`+
+      `<div class="frow">${sel?"":`<select class="tsel" id="sTown" aria-label="Town"><option value="">All towns (${towns.length})</option>${towns.map(t=>`<option${t===sTown?" selected":""}>${esc(t)}</option>`).join("")}</select>`}<select class="tsel" id="sSkill" aria-label="Skill"><option value="">Any skill</option>${allSk.map(k=>`<option${k===sSkill?" selected":""}>${esc(k)}</option>`).join("")}</select></div>`;
     $("body").innerHTML=`${tsel}<div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
       list.map(x=>{const [ln,c]=SPOT_LV[x.lv];const h=sel?"":x.town!==town?`<div class="sptown">${esc(x.town)}</div>`:"";town=x.town;
         const by=x.sample?"Suggested":x.mine?"Shared by you":"Shared by "+(names[x.by]||"an instructor");
-        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${sel?`<small style="color:var(--mute)"> · ${esc(x.town)} · ${x.d.toFixed(1)} mi away</small>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}<p style="font-size:13px">${esc(by)}</p>
+        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${sel?`<small style="color:var(--mute)"> · ${esc(x.town)} · ${x.d.toFixed(1)} mi away</small>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}<div>${skillsOf(x).map(k=>`<span class="sk">${esc(k)}</span>`).join("")}</div><div class="when">${CLOCK}<span>Best: ${esc(whenOf(x))}</span></div><p style="font-size:13px">${esc(by)}</p>
           <span class="mine"><a href="${mapsLink(x.pc||(x.lat+","+x.lon))}" target="_blank" rel="noopener">Open in Maps</a>${x.mine?`<button data-spe="${esc(x.id)}">Edit</button>`:""}</span></span></div>`}).join("")
       +(list.length?"":`<div class="empty">${sel?"No spots within 10 miles yet. Tap <b>Share a spot</b> to add one.":"No spots at this level yet."}</div>`);
   }else{
@@ -789,10 +833,12 @@ function renderList(){
     $("sSub").textContent=`${rs.length} route${rs.length===1?"":"s"}${sel?"":" · numbers on the map show routes per town"}`;
     const chip=(lab,on,attr)=>`<button class="chip" aria-pressed="${on}" ${attr}>${esc(lab)}</button>`;
     $("body").innerHTML=`<div class="fchips">${chip("All",!rLevel&&!rMine,'data-f=""')}${LEVELS.map(l=>chip(l,rLevel===l,`data-f="${esc(l)}"`)).join("")}${chip("My routes",rMine,'data-m="1"')}</div>`+
-      (rs.length?rs.map(r=>`<button class="row" data-r="${esc(r.id)}"><span><h3>${esc(r.title)}</h3><p>${esc(r.area)} · ${esc(r.mins||"?")} min · ${(r.steps||[]).length} junctions</p>
+      (rs.length?rs.map(r=>`<button class="row" data-r="${esc(r.id)}"><span><h3>${esc(r.title)}</h3><p>${esc(r.area)} · ${esc(r.mins||"?")} min · ${(r.steps||[]).length} ${r.plan?"stops":"junctions"}</p>
       <span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example</span>':""}${(r.skills||[]).slice(0,2).map(s=>`<span class="pill">${esc(s)}</span>`).join("")}</span>
       <span class="r">${r.line?'<span class="pill lv">▶ Play</span>':""}<br>▲ ${likes(r).length}<small>useful</small></span></button>`).join(""):`<div class="empty">No routes here yet. Be the first: tap <b>Share a route</b>.</div>`);
   }
+  if($("sSkill"))$("sSkill").onchange=e=>{sSkill=e.target.value;selSpot=null;renderList();syncMap();fitSpots()};
+  if($("planBtn"))$("planBtn").onclick=openPlan;
   if($("sTown"))$("sTown").onchange=e=>{sTown=e.target.value;selSpot=null;renderList();syncMap();fitSpots()};
   if($("clr"))$("clr").onclick=e=>{e.stopPropagation();sel=null;$("q").value="";$("qx").classList.remove("on");renderList();syncMap()};
   setPeek();
@@ -805,6 +851,49 @@ $("body").addEventListener("click",e=>{
   const f=e.target.closest("[data-f],[data-m]");if(f){if(f.dataset.m){rMine=!rMine}else{rLevel=f.dataset.f;if(!rLevel)rMine=false}renderList();return}
   const a=e.target.closest("[data-a]");if(a){selectArea(a.dataset.a);return}const r=e.target.closest("[data-r]");if(r)openRoute(r.dataset.r,true)});
 $("act").onclick=()=>tab==="adi"?openEd():tab==="spots"?openSpEd(null):newRoute();
+/* ---------- plan a lesson: link 3-4 spots into one route ---------- */
+const LV_ORDER=["B","I","T"];
+function openPlan(){const every=allSpots(),towns=[...new Set(every.map(x=>x.town))].sort();
+  $("plFrom").innerHTML=(sel?`<option value="sel">${esc(sel.name)} (searched)</option>`:"")+`<option value="me">Where I am now</option>`+towns.map(t=>`<option${t==="Banbury"&&!sel?" selected":""}>${esc(t)}</option>`).join("");
+  const sks=[...new Set(every.flatMap(skillsOf))].sort();$("plSk").innerHTML=`<option value="">Mixed</option>`+sks.map(k=>`<option>${esc(k)}</option>`).join("");
+  $("plErr").textContent="";$("planP").classList.add("open")}
+for(const id of ["plLv","plN"])$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;$(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+const pv=(id,k)=>$(id).querySelector('[aria-pressed="true"]').dataset[k];
+function pickStops(start,lv,n,skill){
+  const every=allSpots(),d=x=>km([x.lat,x.lon],start)/MI,li=LV_ORDER.indexOf(lv);
+  const near=r=>every.filter(x=>d(x)<=r);
+  for(const r of [8,12,20]){const pool=near(r);
+    const main=pool.filter(x=>x.lv===lv),easy=pool.filter(x=>LV_ORDER.indexOf(x.lv)===li-1);
+    const fit=x=>!skill||skillsOf(x).includes(skill);
+    // warm-up: the nearest easier spot (or the nearest at this level for beginners)
+    const wpool=(easy.length?easy:main).slice().sort((a,b)=>d(a)-d(b));if(!wpool.length)continue;
+    const out=[wpool[0]];let cur=wpool[0];
+    const rest=main.filter(x=>x.id!==cur.id);
+    while(out.length<n){const c=rest.filter(x=>!out.includes(x)).sort((a,b)=>(fit(b)-fit(a))||km([a.lat,a.lon],[cur.lat,cur.lon])-km([b.lat,b.lon],[cur.lat,cur.lon]))[0];if(!c)break;out.push(c);cur=c}
+    if(out.length>=Math.min(n,3))return out}
+  return null}
+async function buildPlan(start,startName){
+  const lv=pv("plLv","l"),n=+pv("plN","n"),skill=$("plSk").value;
+  const stops=pickStops(start,lv,n,skill);
+  if(!stops){$("plErr").textContent="Not enough spots near there yet. Try another town or share some spots first.";return}
+  $("plGo").disabled=true;$("plGo").textContent="Building…";
+  const pts=stops.map(x=>[x.lon,x.lat]);let line=pts.slice();
+  if(street){try{const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${pts.map(q=>q[0].toFixed(5)+","+q[1].toFixed(5)).join(";")}?overview=full&geometries=geojson`);const j=await r.json();if(j.routes&&j.routes[0])line=j.routes[0].geometry.coordinates}catch{}}
+  const miles=cum(line).pop()/MI,mins=Math.round((miles*2.4+stops.length*12)/5)*5;
+  const lvName=SPOT_LV[lv][0];
+  const steps=stops.map((x,i)=>`${i===0?"Warm up":"Stop "+(i+1)}: ${x.name}, ${x.town}${skillsOf(x).length?" ("+skillsOf(x).slice(0,2).join(", ").toLowerCase()+")":""}`);
+  plan={id:"ex-plan",sample:true,plan:true,title:`${lvName} lesson from ${startName}`,area:stops[0].town,level:lvName,mins,start:startName,
+    line:line.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join(";"),at:pts.map(p=>p[0].toFixed(5)+","+p[1].toFixed(5)).join(";"),steps,
+    link:"https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+stops[0].lat+","+stops[0].lon+"&destination="+stops[stops.length-1].lat+","+stops[stops.length-1].lon+(stops.length>2?"&waypoints="+encodeURIComponent(stops.slice(1,-1).map(x=>x.lat+","+x.lon).join("|")):""),skills:[...new Set(stops.flatMap(skillsOf))].slice(0,4),notes:`About ${miles.toFixed(1)} miles of driving between spots, plus around 12 minutes practising at each. `+"Best times. "+stops.map(x=>`${x.name}: ${whenOf(x).toLowerCase()}.`).join(" "),likes:[],createdAt:Date.now()};
+  routes=routes.filter(r=>r.id!=="ex-plan");routes.unshift(plan);
+  $("plGo").disabled=false;$("plGo").textContent="Build the route";$("planP").classList.remove("open");
+  tab="routes";setTabs();rList=[plan];openRoute("ex-plan",true);tip(`${stops.length} stops · ${miles.toFixed(1)} miles · about ${mins} min`)}
+$("plGo").onclick=()=>{const v=$("plFrom").value;$("plErr").textContent="";
+  if(v==="sel"&&sel)return buildPlan([sel.lat,sel.lon],sel.name);
+  if(v==="me"){if(!navigator.geolocation){$("plErr").textContent="Location isn't available here. Pick a town instead.";return}
+    navigator.geolocation.getCurrentPosition(p=>buildPlan([p.coords.latitude,p.coords.longitude],"your location"),()=>{$("plErr").textContent="Couldn't get your location. Pick a town instead."},{timeout:8000});return}
+  const t=T[v];if(t)return buildPlan([t[1],t[2]],v);
+  const sp=allSpots().find(x=>x.town===v);if(sp)buildPlan([sp.lat,sp.lon],v)};
 function newRoute(){openForm(null);$("add").classList.remove("open");startDraw(true)}
 addEventListener("resize",setPeek);
 
@@ -860,9 +949,9 @@ function openDetail(id){
   const steps=r.steps||[],mine=r.authorId===me,liked=likes(r).includes(me),t=townOfRoute(r);
   const link=typeof r.link==="string"&&r.link.startsWith("https://")?r.link:"";
   $("dCard").innerHTML=`<button class="x" data-close aria-label="Close">×</button>
-    <div><span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example, check before use</span>':""}</div>
+    <div><span class="pill lv">${esc(r.level)}</span>${r.plan?'<span class="pill">Planned lesson, check the roads before you go</span>':r.sample?'<span class="pill">Example, check before use</span>':""}</div>
     <h2>${esc(r.title)}</h2>
-    <div class="meta"><span><b>${esc(r.area)}</b></span>${r.centre?`<span>Test centre: ${esc(r.centre)}</span>`:""}<span>${esc(r.mins||"?")} min</span><span>Shared by ${esc(author(r))}</span></div>
+    <div class="meta"><span><b>${esc(r.area)}</b></span>${r.centre?`<span>Test centre: ${esc(r.centre)}</span>`:""}<span>${esc(r.mins||"?")} min</span><span>${r.plan?"Planned from your spots":"Shared by "+esc(author(r))}</span></div>
     <div style="margin-top:8px">${(r.skills||[]).map(s=>`<span class="pill">${esc(s)}</span>`).join("")}</div>
     <div class="strip"><div class="step"><i></i><b>Start:</b> ${esc(r.start||"Not given")}</div>
       ${steps.map((s,i)=>`<div class="step${/roundabout/i.test(s)?" rb":""}${i===steps.length-1?" end":""}"><i></i>${esc(s)}</div>`).join("")}</div>
@@ -908,7 +997,7 @@ $("form").addEventListener("submit",async e=>{
   }catch{$("fErr").textContent="Couldn't save. Ask the owner for Contributor access."}
   finally{$("saveBtn").disabled=false}
 });
-function closeAll(){$("detail").classList.remove("open");$("add").classList.remove("open")}
+function closeAll(){$("planP").classList.remove("open");$("detail").classList.remove("open");$("add").classList.remove("open")}
 document.addEventListener("click",e=>{if(e.target.closest("[data-close]")||e.target.classList.contains("panel"))closeAll();if(!e.target.closest(".search"))$("drop").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){if($("detail").classList.contains("open")||$("add").classList.contains("open"))closeAll();else if(playing)stopPlay(true);else if(rmode)closeRoute();$("drop").classList.remove("on")}});
 
@@ -934,7 +1023,7 @@ function showRoute(r,anim){clearJ();const line=decLine(r.line);
   else{setLine([],false);const t=townOfRoute(r);if(t&&map)map.easeTo({center:[t[2],t[1]],zoom:13,offset:[0,-60],duration:still()?0:800})}
   $("play").disabled=line.length<2;$("playT").textContent=line.length<2?"No line on the map yet":"Play route"}
 function paintCards(){const c=$("rcards");
-  c.innerHTML=rList.map(r=>`<button class="rcard${r.id===rmode?" on":""}" data-id="${esc(r.id)}"><span class="pill lv">${esc(r.level)}</span>${r.sample?'<span class="pill">Example</span>':""}<h3>${esc(r.title)}</h3><p>${esc(r.area)} · ${esc(r.mins||"?")} min · ${(r.steps||[]).length} junctions</p></button>`).join("")}
+  c.innerHTML=rList.map(r=>`<button class="rcard${r.id===rmode?" on":""}" data-id="${esc(r.id)}"><span class="pill lv">${esc(r.level)}</span>${r.plan?'<span class="pill">Planned</span>':r.sample?'<span class="pill">Example</span>':""}<h3>${esc(r.title)}</h3><p>${esc(r.area)} · ${esc(r.mins||"?")} min · ${(r.steps||[]).length} ${r.plan?"stops":"junctions"}</p></button>`).join("")}
 function openRoute(id,anim){const r=routes.find(x=>x.id===id);if(!r)return;stopPlay(false);
   if(!rList.some(x=>x.id===id))rList=[r];rmode=id;
   $("sheet").classList.add("hide");$("rmode").classList.add("on");$("drop").classList.remove("on");paintCards();syncMap();showRoute(r,anim);
@@ -1061,7 +1150,7 @@ function localDb(){
     all=docs.map(d=>({id:d.id,...(typeof d.data==="function"?d.data():d.data)}));
     areas=all.filter(d=>d.kind==="area"&&isFinite(+d.lat)&&isFinite(+d.lon)&&+d.miles>0);
     userSpots=all.filter(d=>d.kind==="spot");
-    routes=all.filter(d=>d.kind!=="area"&&d.kind!=="spot");if(!routes.length)routes=EXAMPLES.slice();
+    routes=all.filter(d=>d.kind!=="area"&&d.kind!=="spot");if(!routes.length)routes=EXAMPLES.slice();if(plan)routes.unshift(plan);
     if(rmode&&!routes.some(r=>r.id===rmode))closeRoute();else if(rmode){rList=rList.map(x=>routes.find(r=>r.id===x.id)).filter(Boolean);paintCards()}
     if(!rmode)renderList();syncMap();loadNames();
     if(first){first=false;if(tab==="spots")fitSpots();else{const m=myArea();if(m)fitTo(circBounds(+m.lat,+m.lon,m.miles*MI));else if(areas.length)fitAll()}}
