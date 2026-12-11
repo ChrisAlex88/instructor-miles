@@ -79,10 +79,68 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
 .brand b{font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
 .brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
 @media (min-width:760px){.brand{display:flex}}
+/* Sign in screen: shown before the app. */
+#auth{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;display:none;padding:calc(env(safe-area-inset-top,0px) + 40px) 20px 30px}
+body.out #auth{display:block}
+body.out nav, body.out main{visibility:hidden}
+body.blocked nav{display:none}
+#auth .wrap{gap:14px}
+[hidden]{display:none!important}
+.authbrand{text-align:center;margin-bottom:6px}
+.authbrand .logo{width:64px;height:64px;border-radius:18px;background:var(--accent);display:grid;place-items:center;margin:0 auto 10px;color:#fff}
+.authbrand .logo svg{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.authbrand h1{margin:0;font-size:28px}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.field input{font:inherit;font-size:17px;font-weight:500;color:var(--ink);background:var(--glass);border:2px solid var(--line);border-radius:14px;padding:13px 14px}
+.field input:focus{outline:none;border-color:var(--accent)}
+.err{color:#d70015;font-weight:600;min-height:1.2em;margin:0}
+.err:empty{display:none}
+.or{text-align:center;color:var(--muted);font-size:13px}
+.faceid{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--glass);color:var(--ink);border:2px solid var(--line)}
+.faceid svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.authview{display:none;flex-direction:column;gap:14px}
+.authview.on{display:flex}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+<section id="auth" aria-live="polite">
+  <div class="wrap">
+    <div class="authbrand">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12l4-4"/><circle cx="12" cy="12" r="1.5"/></svg></div>
+      <h1>Vanguard</h1>
+      <p>The app for driving instructors</p>
+    </div>
+    <p class="test" id="authTest">Test mode: accounts are saved on this phone only.</p>
+
+    <form class="authview" id="vSignIn" novalidate>
+      <button type="button" class="btn faceid" id="faceBtn" hidden><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1M15 9v1M12 9v4h-1M9.5 16a4 4 0 0 0 5 0"/></svg> Sign in with Face ID</button>
+      <p class="or" id="faceOr" hidden>or use your email</p>
+      <label class="field">Email<input type="email" id="inEmail" autocomplete="username" inputmode="email" required></label>
+      <label class="field">Password<input type="password" id="inPass" autocomplete="current-password" required></label>
+      <p class="err" id="inErr"></p>
+      <button class="btn" type="submit">Sign in</button>
+      <button type="button" class="btn quiet" id="toUp">New here? Create an account</button>
+      <button type="button" class="btn quiet" id="forgot">Forgot password?</button>
+    </form>
+
+    <form class="authview" id="vSignUp" novalidate>
+      <p class="trial" style="margin:0">Free for 7 days. Everything is open. No card needed.</p>
+      <label class="field">Email<input type="email" id="upEmail" autocomplete="username" inputmode="email" required></label>
+      <label class="field">Make a password<input type="password" id="upPass" autocomplete="new-password" minlength="8" required></label>
+      <p class="or" style="text-align:left">At least 8 letters or numbers.</p>
+      <p class="err" id="upErr"></p>
+      <button class="btn" type="submit">Start free trial</button>
+      <button type="button" class="btn quiet" id="toIn">I have an account. Sign in</button>
+    </form>
+
+    <div class="authview" id="vFace">
+      <p style="text-align:center;font-size:17px;color:var(--ink)">Sign in with Face ID next time?</p>
+      <button class="btn faceid" id="faceYes"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1M15 9v1M12 9v4h-1M9.5 16a4 4 0 0 0 5 0"/></svg> Yes, use Face ID</button>
+      <button class="btn quiet" id="faceNo">Not now</button>
+    </div>
+  </div>
+</section>
 <main id="frames">
   <section class="panel" id="planPanel" aria-labelledby="planH">
     <div class="wrap">
@@ -95,6 +153,8 @@ nav a:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-r
       <p class="test" id="testNote">Test mode: no money is taken.</p>
       <button class="btn quiet" id="endTrial" hidden>Test: end free trial now</button>
       <button class="btn quiet" id="cancel" hidden>Cancel my plan</button>
+      <p class="or" id="whoami"></p>
+      <button class="btn quiet" id="signOut">Sign out</button>
       <div class="invite">
         <h2>Invite 3 instructors, get all 3 sections for £9.99</h2>
         <p id="inviteP"></p>
@@ -146,16 +206,18 @@ const ABOUT = {miles:"Work and personal miles, GPS, tax reports", tools:"Diagram
 // TEST_MODE: "Subscribe" unlocks straight away and takes no money.
 // Real payments plug in at startCheckout() once a payment account is set up.
 const TEST_MODE = true;
-function getPlan(){ try{ const p = JSON.parse(localStorage.getItem("vanguard.plan")||"null"); return p && Array.isArray(p.sections) ? p : {sections:[]}; }catch(_){ return {sections:[]}; } }
-function setPlan(p){ try{ localStorage.setItem("vanguard.plan", JSON.stringify(p)); }catch(_){} }
+// Each account keeps its own plan, trial and invite code.
+let USER = null; // {uid, email, created}
+const ukey = k => "vanguard." + k + "." + (USER ? USER.uid : "none");
+function getPlan(){ try{ const p = JSON.parse(localStorage.getItem(ukey("plan"))||"null"); return p && Array.isArray(p.sections) ? p : {sections:[]}; }catch(_){ return {sections:[]}; } }
+function setPlan(p){ try{ localStorage.setItem(ukey("plan"), JSON.stringify(p)); }catch(_){} }
 // ---- 7 day free trial ----
-// Everything is open for 7 days from the first time the app is opened. After that, only paid sections.
-// TEST_MODE: the start date is kept on this phone only (real trials come from the payment service).
+// Everything is open for 7 days from when the account was made. After that, only paid sections.
+// With no plan after 7 days, signing in only shows the plan screen.
 const TRIAL_DAYS = 7, DAY = 864e5;
 function trialStart(){
-  let t = null; try{ t = +localStorage.getItem("vanguard.trialStart"); }catch(_){}
-  if(!t){ t = Date.now(); try{ localStorage.setItem("vanguard.trialStart", String(t)); }catch(_){} }
-  return t;
+  let t = null; try{ t = +localStorage.getItem(ukey("trialEnd")); }catch(_){} // test button "end trial now"
+  return t || (USER ? USER.created : Date.now());
 }
 const trialLeft = () => Math.max(0, Math.ceil((trialStart() + TRIAL_DAYS*DAY - Date.now()) / DAY));
 const onTrial = () => trialLeft() > 0 && !getPlan().sections.length;
@@ -167,15 +229,15 @@ const money = n => "£" + n.toFixed(2);
 // TEST_MODE: the count is kept on this phone only. Real counting needs the payment service.
 const REWARD_FRIENDS = 3, REWARD_PRICE = 9.99;
 function myCode(){
-  let c = null; try{ c = localStorage.getItem("vanguard.code"); }catch(_){}
-  if(!c){ const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; c = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => a[b % a.length]).join(""); try{ localStorage.setItem("vanguard.code", c); }catch(_){} }
+  let c = null; try{ c = localStorage.getItem(ukey("code")); }catch(_){}
+  if(!c){ const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; c = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => a[b % a.length]).join(""); try{ localStorage.setItem(ukey("code"), c); }catch(_){} }
   return c;
 }
-const friends = () => { try{ return +localStorage.getItem("vanguard.friends") || 0; }catch(_){ return 0; } };
+const friends = () => { try{ return +localStorage.getItem(ukey("friends")) || 0; }catch(_){ return 0; } };
 const rewarded = () => friends() >= REWARD_FRIENDS;
 const priceFor = n => n === 3 && rewarded() ? REWARD_PRICE : PRICES[n];
 // Someone opened an invite link: remember who invited them.
-(() => { const r = new URLSearchParams(location.search).get("ref"); if(r && r !== myCode()) try{ localStorage.setItem("vanguard.invitedBy", r.slice(0,12)); }catch(_){} })();
+(() => { const r = new URLSearchParams(location.search).get("ref"); if(r) try{ localStorage.setItem("vanguard.invitedBy", r.slice(0,12)); }catch(_){} })();
 function paintInvite(){
   const n = Math.min(friends(), REWARD_FRIENDS);
   document.getElementById("myCode").textContent = myCode();
@@ -190,7 +252,7 @@ document.getElementById("share").onclick = async () => {
   try{ if(navigator.share){ await navigator.share({title:"Vanguard", text, url}); return; } }catch(_){ return; }
   try{ await navigator.clipboard.writeText(text + url); document.getElementById("share").textContent = "Link copied"; }catch(_){ prompt("Copy your link:", url); }
 };
-document.getElementById("fakeFriend").onclick = () => { try{ localStorage.setItem("vanguard.friends", String(friends()+1)); }catch(_){} paintPlan(); };
+document.getElementById("fakeFriend").onclick = () => { try{ localStorage.setItem(ukey("friends"), String(friends()+1)); }catch(_){} paintPlan(); };
 function paintPlan(){
   const box = document.getElementById("picks"); box.textContent = "";
   for(const k in PAGES){
@@ -214,6 +276,8 @@ function paintPlan(){
   const d = trialLeft(), tn = document.getElementById("trialNote");
   tn.textContent = getPlan().sections.length ? "" : d ? "Free trial: " + d + " day" + (d>1?"s":"") + " left. Everything is open." : "Your 7 day free trial has ended.";
   document.getElementById("endTrial").hidden = !TEST_MODE || !onTrial();
+  document.getElementById("whoami").textContent = USER ? "Signed in as " + USER.email : "";
+  if(document.body.classList.contains("blocked")) tn.textContent = "Your 7 day free trial has ended. Pick a plan to keep using the app.";
 }
 async function startCheckout(sections){
   if(TEST_MODE) return true;
@@ -223,10 +287,10 @@ document.getElementById("buy").onclick = async () => {
   const sections = Object.keys(PAGES).filter(k => picked.has(k));
   if(!sections.length || !await startCheckout(sections)) return;
   setPlan({sections, test:TEST_MODE, since:new Date().toISOString()});
-  applyPlan(); location.hash = sections[0];
+  applyPlan(); gate(); location.hash = sections[0];
 };
-document.getElementById("cancel").onclick = () => { setPlan({sections:[]}); picked = new Set(); applyPlan(); paintPlan(); };
-document.getElementById("endTrial").onclick = () => { try{ localStorage.setItem("vanguard.trialStart", String(Date.now() - TRIAL_DAYS*DAY - 1)); }catch(_){} applyPlan(); paintPlan(); };
+document.getElementById("cancel").onclick = () => { setPlan({sections:[]}); picked = new Set(); applyPlan(); paintPlan(); gate(); };
+document.getElementById("endTrial").onclick = () => { try{ localStorage.setItem(ukey("trialEnd"), String(Date.now() - TRIAL_DAYS*DAY - 1)); }catch(_){} applyPlan(); paintPlan(); gate(); };
 document.getElementById("lockBtn").onclick = () => { location.hash = "plan"; };
 // Close any open section that is no longer in the plan.
 function applyPlan(){ for(const k in frames) if(!unlocked(k)){ frames[k].remove(); delete frames[k]; } paintNav(); }
@@ -252,13 +316,156 @@ function show(tab){
   try{ localStorage.setItem("vanguard.tab", tab); }catch(_){}
 }
 function fromHash(){ return location.hash.slice(1) || (()=>{ try{ return localStorage.getItem("vanguard.tab"); }catch(_){ return null; } })() || (onTrial() ? "miles" : getPlan().sections[0] || "plan"); }
-addEventListener("hashchange", ()=>show(fromHash()));
-paintNav();
-show(fromHash());
+addEventListener("hashchange", ()=>{ if(USER) show(document.body.classList.contains("blocked") ? "plan" : fromHash()); });
+// Trial over and no plan: only the plan screen, no other tabs.
+function gate(){
+  const blocked = !onTrial() && !getPlan().sections.length;
+  document.body.classList.toggle("blocked", blocked);
+  if(blocked){ for(const k in frames){ frames[k].remove(); delete frames[k]; } show("plan"); }
+}
+
+// ---- Accounts ----
+// Paste the Firebase web config here to use real accounts (free Firebase plan).
+// Left empty, accounts are kept on this phone only (test mode).
+const FIREBASE_CONFIG = null;
+const FIREBASE_VER = "13.5.0";
+const $ = id => document.getElementById(id);
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+const cleanEmail = e => e.trim().toLowerCase();
+const okEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+
+function localAuth(){
+  const all = () => { try{ return JSON.parse(localStorage.getItem("vanguard.accounts")||"{}"); }catch(_){ return {}; } };
+  async function hash(pw, salt){
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+    return b64(await crypto.subtle.deriveBits({name:"PBKDF2", salt:unb64(salt), iterations:150000, hash:"SHA-256"}, k, 256));
+  }
+  const pub = (email, a) => ({uid:a.uid, email, created:a.created});
+  return {
+    async current(){ const e = localStorage.getItem("vanguard.session"); const a = e && all()[e]; return a ? pub(e, a) : null; },
+    async signUp(email, pw){
+      const list = all(); if(list[email]) throw new Error("There is already an account with this email. Sign in instead.");
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+      list[email] = {uid:b64(crypto.getRandomValues(new Uint8Array(9))), salt, hash:await hash(pw, salt), created:Date.now()};
+      localStorage.setItem("vanguard.accounts", JSON.stringify(list)); localStorage.setItem("vanguard.session", email);
+      return pub(email, list[email]);
+    },
+    async signIn(email, pw){
+      const a = all()[email];
+      if(!a || await hash(pw, a.salt) !== a.hash) throw new Error("Email or password is wrong.");
+      localStorage.setItem("vanguard.session", email); return pub(email, a);
+    },
+    async signOut(){ localStorage.removeItem("vanguard.session"); },
+    async reset(){ throw new Error("In test mode we can't send emails. Make a new account instead."); }
+  };
+}
+function firebaseAuth(){
+  const base = "https://www.gstatic.com/firebasejs/" + FIREBASE_VER + "/";
+  let fb;
+  const load = async () => fb || (fb = await (async () => {
+    const app = await import(base + "firebase-app.js"), au = await import(base + "firebase-auth.js");
+    const auth = au.getAuth(app.initializeApp(FIREBASE_CONFIG));
+    await auth.authStateReady();
+    return {au, auth};
+  })());
+  const pub = u => u && {uid:u.uid, email:u.email, created:Date.parse(u.metadata.creationTime) || Date.now()};
+  const nice = e => new Error({ "auth/email-already-in-use":"There is already an account with this email. Sign in instead.",
+    "auth/invalid-credential":"Email or password is wrong.", "auth/wrong-password":"Email or password is wrong.", "auth/user-not-found":"Email or password is wrong.",
+    "auth/weak-password":"Pick a longer password.", "auth/too-many-requests":"Too many tries. Wait a minute and try again.",
+    "auth/network-request-failed":"No internet. Try again." }[e.code] || "Something went wrong. Try again.");
+  return {
+    async current(){ const {auth} = await load(); return pub(auth.currentUser); },
+    async signUp(email, pw){ const {au, auth} = await load(); try{ return pub((await au.createUserWithEmailAndPassword(auth, email, pw)).user); }catch(e){ throw nice(e); } },
+    async signIn(email, pw){ const {au, auth} = await load(); try{ return pub((await au.signInWithEmailAndPassword(auth, email, pw)).user); }catch(e){ throw nice(e); } },
+    async signOut(){ const {au, auth} = await load(); await au.signOut(auth); },
+    async reset(email){ const {au, auth} = await load(); try{ await au.sendPasswordResetEmail(auth, email); }catch(e){ throw nice(e); } }
+  };
+}
+const Auth = FIREBASE_CONFIG ? firebaseAuth() : localAuth();
+
+// ---- Face ID ----
+// Uses the phone's own Face ID (or fingerprint) through a passkey kept on this phone.
+// It unlocks the account that is already signed in here; the password is never stored.
+const faceSaved = () => { try{ return JSON.parse(localStorage.getItem("vanguard.faceid")||"null"); }catch(_){ return null; } };
+async function faceAvailable(){ try{ return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); }catch(_){ return false; } }
+async function faceSetUp(){
+  const c = await navigator.credentials.create({publicKey:{
+    challenge:crypto.getRandomValues(new Uint8Array(32)), rp:{name:"Vanguard"},
+    user:{id:new TextEncoder().encode(USER.uid), name:USER.email, displayName:USER.email},
+    pubKeyCredParams:[{type:"public-key", alg:-7},{type:"public-key", alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred"}, timeout:60000}});
+  localStorage.setItem("vanguard.faceid", JSON.stringify({email:USER.email, id:b64(c.rawId)}));
+}
+async function faceCheck(){
+  const f = faceSaved(); if(!f) return false;
+  await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),
+    allowCredentials:[{type:"public-key", id:unb64(f.id)}], userVerification:"required", timeout:60000}});
+  return true;
+}
+
+function view(id){ document.querySelectorAll(".authview").forEach(v => v.classList.toggle("on", v.id === id)); }
+function signedOut(){
+  USER = null; document.body.classList.add("out"); document.body.classList.remove("blocked");
+  for(const k in frames){ frames[k].remove(); delete frames[k]; }
+  view(localStorage.getItem("vanguard.seen") ? "vSignIn" : "vSignUp");
+}
+async function enter(user, askFace){
+  USER = user; localStorage.setItem("vanguard.seen", "1");
+  if(askFace && !faceSaved() && await faceAvailable()){ view("vFace"); return; }
+  document.body.classList.remove("out");
+  picked = new Set(getPlan().sections);
+  paintNav(); paintDot(); show(fromHash()); gate();
+}
+async function boot(){
+  $("authTest").hidden = !!FIREBASE_CONFIG;
+  let u = null; try{ u = await Auth.current(); }catch(_){}
+  const f = faceSaved();
+  if(u && f && f.email === u.email){
+    // Signed in on this phone with Face ID on: Face ID opens the app.
+    document.body.classList.add("out"); view("vSignIn"); paintFace(u);
+    $("inEmail").value = u.email; pendingFace = u;
+    try{ if(await faceCheck()) return enter(u); }catch(_){}
+    return;
+  }
+  if(u) return enter(u);
+  signedOut(); paintFace(null);
+}
+let pendingFace = null;
+function paintFace(u){ const on = !!(u && faceSaved()); $("faceBtn").hidden = !on; $("faceOr").hidden = !on; }
+$("faceBtn").onclick = async () => { $("inErr").textContent = ""; try{ if(pendingFace && await faceCheck()) enter(pendingFace); }catch(_){ $("inErr").textContent = "Face ID didn't work. Use your password."; } };
+$("faceYes").onclick = async () => { try{ await faceSetUp(); }catch(_){} enter(USER); };
+$("faceNo").onclick = () => enter(USER);
+$("toUp").onclick = () => { view("vSignUp"); $("upEmail").value = $("inEmail").value; };
+$("toIn").onclick = () => { view("vSignIn"); $("inEmail").value = $("upEmail").value; };
+$("forgot").onclick = async () => {
+  const e = cleanEmail($("inEmail").value), err = $("inErr");
+  if(!okEmail(e)){ err.textContent = "Type your email first."; return; }
+  try{ await Auth.reset(e); err.textContent = "We sent you an email to reset your password."; }catch(x){ err.textContent = x.message; }
+};
+$("vSignIn").onsubmit = async ev => {
+  ev.preventDefault(); const err = $("inErr"); err.textContent = "";
+  const e = cleanEmail($("inEmail").value), pw = $("inPass").value;
+  if(!okEmail(e) || !pw){ err.textContent = "Type your email and password."; return; }
+  try{ const u = await Auth.signIn(e, pw); $("inPass").value = ""; enter(u, true); }catch(x){ err.textContent = x.message; }
+};
+$("vSignUp").onsubmit = async ev => {
+  ev.preventDefault(); const err = $("upErr"); err.textContent = "";
+  const e = cleanEmail($("upEmail").value), pw = $("upPass").value;
+  if(!okEmail(e)){ err.textContent = "Check your email address."; return; }
+  if(pw.length < 8){ err.textContent = "Your password needs at least 8 letters or numbers."; return; }
+  try{ const u = await Auth.signUp(e, pw); $("upPass").value = ""; enter(u, true); }catch(x){ err.textContent = x.message; }
+};
+$("signOut").onclick = async () => {
+  try{ await Auth.signOut(); }catch(_){}
+  const f = faceSaved(); if(f && USER && f.email === USER.email) localStorage.removeItem("vanguard.faceid");
+  signedOut(); paintFace(null); history.replaceState(null, "", location.pathname + location.search);
+};
+boot();
 // Red dot on Miles while a GPS drive is being tracked (Miles keeps it under this key).
 addEventListener("storage", e=>{ if(e.key==="instructorMiles.v1.track") paintDot(); });
 function paintDot(){ try{ document.getElementById("trackDot").classList.toggle("on", !!JSON.parse(localStorage.getItem("instructorMiles.v1.track")||"null")); }catch(_){} }
-paintDot(); setInterval(paintDot, 5000);
+setInterval(paintDot, 5000);
 </script>
 </body>
 </html>
