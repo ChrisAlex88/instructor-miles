@@ -405,9 +405,9 @@ function rq(cx,cy,k,x,y){const m=[[x,y],[-y,x],[-x,-y],[y,-x]][((k%4)+4)%4];retu
 function inArm(cx,cy,k,fn){ctx.save();ctx.translate(cx,cy);ctx.rotate(k*90*D);ctx.translate(-cx,-cy);fn();ctx.restore()}
 function armRects(cx,cy,a,b,len=900){return[{r:[cx-a,cy,a+b,len]},{r:[cx-len,cy-a,len,a+b]},{r:[cx-b,cy-len,a+b,len]},{r:[cx,cy-b,len,a+b]}]}
 
-/* Give-way lines that follow the roundabout's curve across an entry of width a (south arm, before rotation). */
-function gwArc(cx,cy,R,a){ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=5;ctx.setLineDash([14,10]);ctx.lineCap="butt";
-  for(const r of[R,R+12]){ctx.beginPath();ctx.arc(cx,cy,r,90*D,Math.acos(-a/r));ctx.stroke()}ctx.restore()}
+/* UK roundabout give-way: one broken line that follows the roundabout's curve across an entry of width a (south arm, before rotation). */
+function gwArc(cx,cy,R,a){ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=7;ctx.setLineDash([22,16]);ctx.lineCap="butt";
+  const r=R+6;ctx.beginPath();ctx.arc(cx,cy,r,90*D,Math.acos(-a/r));ctx.stroke();ctx.restore()}
 /* ---- generic roundabout ---- */
 function rbt(o){
   const{cx,cy,R,isl,lanes,lw,arms=[0,1,2,3],spiral=false,arrows}=o;const a=o.inL*lw,b=o.outL*lw;
