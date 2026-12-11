@@ -458,7 +458,7 @@ const BEND=catmull([[-40,470],[200,455],[430,400],[640,300],[820,250],[1040,240]
 const SCENES=[
 /* ---------- JUNCTIONS ---------- */
 {id:"tjunction",group:"Junctions",name:"T-junction: emerging",
- draw(){ground();surf([{r:[0,260,W,180]},{r:[410,430,180,400]},fil(410,440,-1,1,150),fil(590,440,1,1,150)]);dash(0,350,W,350);dash(500,480,500,H);dash(305,447,500,447,[14,10],5);dash(333,459,500,459,[14,10],5);tri(455,520,0);arrowMark(150,305,90*D,"a");arrowMark(850,395,-90*D,"a")},
+ draw(){ground();surf([{r:[0,245,W,210]},{r:[395,445,210,400]},fil(395,455,-1,1,150),fil(605,455,1,1,150)]);dash(0,350,W,350);dash(500,495,500,H);dash(290,462,500,462,[14,10],5);dash(318,474,500,474,[14,10],5);tri(450,535,0);arrowMark(150,305,90*D,"a");arrowMark(850,395,-90*D,"a")},
  items:[["learner",445,610,0],["car",160,305,90],["car",840,395,-90],["cycle",650,325,90]],
  routes:()=>[{color:"#e0262b",label:"Left turn",use:"learner",segs:[{p:[[445,610],[443,592],...hug(260,590,0,-90,182,12),[120,408],[-60,406]]}]},
    {color:"#1e5bd6",label:"Right turn",item:"car",segs:[{p:[[482,640],[482,470],[484,420],[490,330],[540,308],[700,305],[1060,305]]}]}],
@@ -466,8 +466,8 @@ const SCENES=[
   ask:["Who has priority here, and how do you know?","The cyclist is hard to see behind the car. Where will you look for them?"],
   faults:["Not making effective observations at junctions (DVSA's top fail reason)","Steering too early and clipping the kerb on the left turn"],ref:"Highway Code rules 170–172. Rule H3: don't cut across cyclists going ahead."}},
 {id:"sideroad",group:"Junctions",name:"Turning into a side road",
- draw(){ground();surf([{r:[0,260,W,180]},{r:[410,430,180,400]},fil(410,440,-1,1,150),fil(590,440,1,1,150)]);dash(0,350,W,350);dash(500,480,500,H);dash(305,447,500,447,[14,10],5);dash(333,459,500,459,[14,10],5);tri(455,520,0);
-   for(let x=410;x<590;x+=24)rect(x,622,14,4,"rgba(243,243,238,.5)")},
+ draw(){ground();surf([{r:[0,245,W,210]},{r:[395,445,210,400]},fil(395,455,-1,1,150),fil(605,455,1,1,150)]);dash(0,350,W,350);dash(500,495,500,H);dash(290,462,500,462,[14,10],5);dash(318,474,500,474,[14,10],5);tri(450,535,0);
+   for(let x=395;x<605;x+=24)rect(x,622,14,4,"rgba(243,243,238,.5)")},
  items:[["learner",130,305,90],["ped",398,630,90],["car",820,395,-90],["cycle",300,322,90]],
  routes:()=>[{color:"#e0262b",label:"Turning right into side road",use:"learner",segs:[{p:[[130,305],[380,305],[470,330],[525,380],[545,450],[545,720]]}]},
   {color:"#1e5bd6",label:"Turning left (other direction)",item:"car",segs:[{p:[[1060,395],[900,404],[760,408],...hug(740,590,-90,-180,182,12),[557,660],[555,720]]}]}],
@@ -475,7 +475,7 @@ const SCENES=[
   ask:["The pedestrian is about to cross the side road. What does the Highway Code say you should do?","Why keep your wheels straight while waiting to turn right?"],
   faults:["Incorrect positioning when turning right (DVSA top 10)","Not giving way to pedestrians at the mouth of the junction"],ref:"Highway Code rules 170, 179–180 and rule H2 (pedestrians at junctions)."}},
 {id:"crossroads",group:"Junctions",name:"Crossroads",
- draw(){ground();surf([{r:[0,260,W,180]},{r:[410,0,180,H]},fil(410,440,-1,1,120),fil(590,440,1,1,120),fil(410,260,-1,-1,120),fil(590,260,1,-1,120)]);dash(0,350,390,350);dash(610,350,W,350);dash(500,0,500,230);dash(500,470,500,H);dash(330,447,500,447,[14,10],5);dash(355,459,500,459,[14,10],5);tri(455,520,0);dash(500,253,670,253,[14,10],5);dash(500,241,645,241,[14,10],5);tri(545,180,180*D)},
+ draw(){ground();surf([{r:[0,245,W,210]},{r:[395,0,210,H]},fil(395,455,-1,1,120),fil(605,455,1,1,120),fil(395,245,-1,-1,120),fil(605,245,1,-1,120)]);dash(0,350,375,350);dash(625,350,W,350);dash(500,0,500,215);dash(500,485,500,H);dash(315,462,500,462,[14,10],5);dash(340,474,500,474,[14,10],5);tri(450,535,0);dash(500,238,685,238,[14,10],5);dash(500,226,660,226,[14,10],5);tri(550,165,180*D)},
  items:[["learner",455,610,0],["car",545,100,180],["car",150,305,90]],
  routes:()=>[{color:"#e0262b",label:"You: right turn",use:"learner",segs:[{p:[[455,610],[455,450],[470,380],[520,330],[600,310],[1060,305]]}]},
   {color:"#1e5bd6",label:"Oncoming: right turn (offside to offside)",item:"car",segs:[{p:[[545,-40],[545,250],[530,320],[480,370],[400,392],[-60,395]]}]}],
@@ -483,7 +483,7 @@ const SCENES=[
   ask:["The oncoming car is also turning right. How will you pass each other?","What's the risk of turning nearside to nearside?"],
   faults:["Incorrect positioning when turning right","Ineffective observation at junctions"],ref:"Highway Code rules 170–181."}},
 {id:"staggered",group:"Junctions",name:"Staggered crossroads",
- draw(){ground();surf([{r:[0,260,W,180]},{r:[260,430,180,400]},{r:[560,-130,180,400]},fil(260,440,-1,1,120),fil(440,440,1,1,120),fil(560,260,-1,-1,120),fil(740,260,1,-1,120)]);dash(0,350,W,350);dash(350,480,350,H);dash(650,0,650,220);dash(180,447,350,447,[14,10],5);dash(205,459,350,459,[14,10],5);tri(305,520,0);dash(650,253,820,253,[14,10],5);dash(650,241,795,241,[14,10],5);tri(695,180,180*D)},
+ draw(){ground();surf([{r:[0,245,W,210]},{r:[245,445,210,400]},{r:[545,-145,210,400]},fil(245,455,-1,1,120),fil(455,455,1,1,120),fil(545,245,-1,-1,120),fil(755,245,1,-1,120)]);dash(0,350,W,350);dash(350,495,350,H);dash(650,0,650,205);dash(165,462,350,462,[14,10],5);dash(190,474,350,474,[14,10],5);tri(300,535,0);dash(650,238,835,238,[14,10],5);dash(650,226,810,226,[14,10],5);tri(700,165,180*D)},
  items:[["learner",305,610,0],["car",120,305,90],["car",880,395,-90]],
  routes:()=>[{color:"#e0262b",label:"Right then left (cross the stagger)",use:"learner",segs:[{p:[[305,610],[305,450],[330,370],[390,300],...hug(440,140,90,0,152,10),[592,60],[592,-40]]}]}],
  brief:{points:["Treat it as two junctions close together: plan both before you emerge.","Signal for the first turn; you may not need to signal again if it would confuse others.","Right then left: emerge to the main road just left of the centre line, ready to turn left into the next road.","Watch for vehicles waiting in the other side road: their intentions may not be clear.","If the gap is too short to cross in one go, wait at the first give-way line."],
@@ -692,8 +692,8 @@ tjunction:{items:[["learner",445,640,0],["car",160,305,90],["car",840,395,-90],[
   {color:"#1e5bd6",label:"Main road traffic",use:"car",segs:[{p:[[-80,305],[1080,305]]}]},
   {color:"#1e5bd6",use:"car",segs:[{p:[[1100,395],[-100,395]]}]},
   {color:"#2f9d57",label:"Cyclist",use:"cycle",segs:[{p:[[600,282],[1080,282]]}]},
-  {color:"#e0262b",label:"You: give way, then turn left",use:"learner",segs:[{p:[[445,640],[443,592],...hug(260,590,0,-32,182,5)]},{gw:{x:455,y:350,r:360,inner:160}},{p:[...hug(260,590,-32,-90,182,8),[120,408],[-80,406]]}]},
-  {color:"#f2a41a",label:"Next car: right turn",item:"car",segs:[{p:[[482,640],[482,488]]},{gw:{x:455,y:350,r:360,inner:160}},{p:[[482,488],[484,430],[490,380],[510,332],[560,308],[700,305],[1080,305]]}]}]},
+  {color:"#e0262b",label:"You: give way, then turn left",use:"learner",segs:[{p:[[445,640],[443,607],...hug(260,605,0,-32,182,5)]},{gw:{x:455,y:350,r:360,inner:160}},{p:[...hug(260,605,-32,-90,182,8),[120,408],[-80,406]]}]},
+  {color:"#f2a41a",label:"Next car: right turn",item:"car",segs:[{p:[[482,640],[482,503]]},{gw:{x:455,y:350,r:360,inner:160}},{p:[[482,503],[484,430],[490,380],[510,332],[560,308],[700,305],[1080,305]]}]}]},
 sideroad:{items:[["learner",130,305,90],["ped",398,630,90],["car",820,395,-90],["cycle",520,282,90]],
  routes:()=>[
   {color:"#1e5bd6",label:"Oncoming traffic",use:"car",segs:[{p:[[1100,395],[-100,395]]}]},
@@ -702,14 +702,14 @@ sideroad:{items:[["learner",130,305,90],["ped",398,630,90],["car",820,395,-90],[
   {color:"#e0262b",label:"You: wait for the car and pedestrian, then turn right",use:"learner",segs:[{p:[[-60,305],[465,305]]},{gw:{x:545,y:420,r:330,inner:150}},{p:[[465,305],[495,318],[530,360],[545,430],[545,720]]}]}]},
 crossroads:{items:[["learner",455,640,0],["car",545,90,180],["car",150,305,90]],
  routes:()=>[
-  {color:"#f2a41a",label:"Oncoming: right turn, offside to offside",use:"car",segs:[{p:[[545,-40],[545,212]]},{gw:{x:500,y:350,r:360,inner:150}},{p:[[545,212],[545,330],[532,378],[495,396],[400,397],[-80,397]]}]},
+  {color:"#f2a41a",label:"Oncoming: right turn, offside to offside",use:"car",segs:[{p:[[545,-40],[545,197]]},{gw:{x:500,y:350,r:360,inner:150}},{p:[[545,197],[545,330],[532,378],[495,396],[400,397],[-80,397]]}]},
   {color:"#1e5bd6",label:"Main road traffic",use:"car",segs:[{p:[[-100,305],[1080,305]]}]},
-  {color:"#e0262b",label:"You: right turn",use:"learner",segs:[{p:[[455,640],[455,488]]},{gw:{x:500,y:350,r:360,inner:150}},{p:[[455,488],[455,362],[470,326],[520,307],[600,305],[1080,305]]}]}]},
+  {color:"#e0262b",label:"You: right turn",use:"learner",segs:[{p:[[455,640],[455,503]]},{gw:{x:500,y:350,r:360,inner:150}},{p:[[455,503],[455,362],[470,326],[520,307],[600,305],[1080,305]]}]}]},
 staggered:{items:[["learner",305,640,0],["car",120,305,90],["car",880,395,-90]],
  routes:()=>[
   {color:"#1e5bd6",label:"Main road traffic",use:"car",segs:[{p:[[-100,305],[1080,305]]}]},
   {color:"#1e5bd6",use:"car",segs:[{p:[[1100,395],[-100,395]]}]},
-  {color:"#e0262b",label:"You: right, then left into the next road",use:"learner",segs:[{p:[[305,640],[305,488]]},{gw:{x:305,y:350,r:360,inner:160}},{p:[[305,488],[308,382],[340,322],[400,298],...hug(440,140,92,0,152,10),[592,60],[592,-60]]}]}]},
+  {color:"#e0262b",label:"You: right, then left into the next road",use:"learner",segs:[{p:[[305,640],[305,503]]},{gw:{x:305,y:350,r:360,inner:160}},{p:[[305,503],[308,382],[340,322],[400,298],...hug(440,140,92,0,152,10),[592,60],[592,-60]]}]}]},
 lights:{items:[["learner",470,650,0],["lights",360,505,0],["lights",640,195,180],["lights",345,215,90],["lights",655,485,-90],["cycle",420,512,0],["car",590,120,180],["car",60,260,90]],
  cycles:[[1,[[0,0],[3.6,1],[4.6,2],[13,3],[14,0]]],[2,[[0,0],[3.6,1],[4.6,2],[13,3],[14,0]]],[3,[[0,2],[2.4,3],[3.2,0],[15,1],[16,2]]],[4,[[0,2],[2.4,3],[3.2,0],[15,1],[16,2]]]],
  routes:()=>[
