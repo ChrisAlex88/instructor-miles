@@ -5,9 +5,6 @@ on:
   schedule:
     - cron: "20 */3 * * *"
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-l4pu1d]
-    paths: [scripts/fuel-prices.mjs, .github/workflows/fuel-prices.yml]
 permissions:
   contents: write
 concurrency: fuel-prices
