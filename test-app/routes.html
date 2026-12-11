@@ -230,6 +230,30 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
 .chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--blueInk)}
 .card a.btn{display:inline-flex;align-items:center;text-decoration:none}
 @media(max-width:600px){.fm .two{grid-template-columns:1fr}}
+
+/* petrol prices */
+.rnd[aria-pressed=true]{background:var(--blue);color:#fff}
+.fuelbar{position:fixed;left:12px;right:72px;top:76px;z-index:6;display:none;gap:8px;align-items:center;flex-wrap:wrap;max-width:460px;pointer-events:none}
+.fuelbar.on{display:flex}.fuelbar>*{pointer-events:auto}
+.fuelbar .seg2{display:flex;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);border-radius:99px;padding:4px}
+.fuelbar .seg2 button{border:0;background:none;border-radius:99px;min-height:38px;padding:0 16px;font-weight:600;font-size:15px}
+.fuelbar .seg2 button[aria-pressed=true]{background:var(--blue);color:#fff}
+.fuelbar small{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--mute)}
+.fpm{border:2px solid #fff;padding:0 8px 0 5px;height:30px;border-radius:99px;background:var(--card);color:var(--ink);font:700 14px Inter,Arial,sans-serif;display:flex;align-items:center;gap:3px;box-shadow:0 2px 8px rgb(0 0 0/.28);cursor:pointer;animation:pop .4s var(--spring) both;white-space:nowrap}
+.fpm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fpm.cheap{background:#34c759;color:#fff}.fpm.dear{color:var(--mute)}
+.fpm.on{outline:3px solid var(--blue);outline-offset:1px;z-index:2}
+.fcard{position:fixed;left:12px;right:12px;bottom:calc(var(--peek,170px) + 12px);z-index:9;max-width:420px;margin:0 auto;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow);border-radius:22px;padding:16px 18px;display:none}
+.fcard.on{display:block;animation:pop .35s var(--spring) both}
+.fcard h3{margin:0 34px 0 0;font-size:18px;line-height:1.25}.fcard p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.fcard .x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;border:0;background:var(--line);font-size:20px}
+.fprices{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin:12px 0 4px}
+.fprices div{background:var(--card);border-radius:14px;padding:8px 10px}.fprices b{display:block;font-size:20px}.fprices span{font-size:13px;color:var(--mute);font-weight:600}
+.fprices .me{outline:2px solid var(--blue)}
+.fcard a{display:inline-block;margin-top:6px;font-weight:600;color:var(--blue);text-decoration:none;min-height:32px;line-height:32px}
+.fnear{border:0;background:none;padding:0;text-align:left;min-height:32px;display:flex;gap:6px;align-items:center;margin-top:6px;font-size:14px;font-weight:600;color:var(--ink)}
+.fnear svg{width:16px;height:16px;flex:none;fill:none;stroke:#34c759;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:900px){.fuelbar{left:414px}.fcard{left:414px;right:auto;bottom:24px;width:380px;margin:0}}
 </style>
 </head>
 <body>
@@ -237,6 +261,8 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
 <div id="map" role="application" aria-label="Street map of teaching areas"></div>
 <div class="hint" id="hint" role="status"></div>
 <div class="mapmsg" id="mapmsg"></div>
+<div class="fuelbar" id="fuelbar"><div class="seg2" id="fuelKind"><button type="button" data-k="E10" aria-pressed="true">Petrol</button><button type="button" data-k="B7" aria-pressed="false">Diesel</button></div><small id="fuelAge"></small></div>
+<div class="fcard" id="fcard" role="dialog" aria-label="Petrol station"></div>
 
 <div class="top">
   <div class="search">
@@ -249,6 +275,7 @@ details summary{cursor:pointer;font-weight:500;color:var(--mute);min-height:40px
 <div class="side">
   <button class="rnd" id="loc" aria-label="Show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
   <button class="rnd" id="fit" aria-label="Show all teaching areas"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="rnd" id="fuel" aria-pressed="false" aria-label="Show petrol prices"><svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 0 3 3v7a1.5 1.5 0 0 1-3 0v-3h-3"/></svg></button>
   <button class="rnd wide" id="zin" aria-label="Zoom in">+</button>
   <button class="rnd wide" id="zout" aria-label="Zoom out">−</button>
 </div>
@@ -662,6 +689,7 @@ function mapTap(e){
   if(drawing){drawing.pts.push([lng,lat]);rebuildDraw();return}
   if(spEd){setSpPoint(lat,lng,false);return}
   if(rmode||playing)return;
+  if(fuelSel){closeFuel();return}
   const fs=styleOk&&map.getLayer("a-fill")?map.queryRenderedFeatures(e.point,{layers:["a-fill"]}):[];
   if(fs.length){const f=fs.sort((a,b)=>a.properties.mi-b.properties.mi)[0];selectArea(f.properties.id,false);return}
   if(selArea||sel){selArea=null;sel=null;$("q").value="";$("qx").classList.remove("on");renderList();syncMap()}
@@ -824,7 +852,7 @@ function renderList(){
     $("body").innerHTML=`${tsel}<div class="fchips">${chip("All",!sLevel,"")}${Object.entries(SPOT_LV).map(([k,[n]])=>chip(n,sLevel===k,k)).join("")}</div>`+
       list.map(x=>{const [ln,c]=SPOT_LV[x.lv];const h=sel?"":x.town!==town?`<div class="sptown">${esc(x.town)}</div>`:"";town=x.town;
         const by=x.sample?"Suggested":x.mine?"Shared by you":"Shared by "+(names[x.by]||"an instructor");
-        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${sel?`<small style="color:var(--mute)"> · ${esc(x.town)} · ${x.d.toFixed(1)} mi away</small>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}<div>${skillsOf(x).map(k=>`<span class="sk">${esc(k)}</span>`).join("")}</div><div class="when">${CLOCK}<span>Best: ${esc(whenOf(x))}</span></div><p style="font-size:13px">${esc(by)}</p>
+        return h+`<div class="sprow${x.id===selSpot?" sel":""}" data-sp="${esc(x.id)}" role="button" tabindex="0"><span class="dot" style="background:${c}">${x.lv}</span><span><h3>${esc(x.name)}</h3>${x.pc?`<span class="pc">${esc(x.pc)}</span>`:""}<small style="color:${c};font-weight:700">${ln}</small>${sel?`<small style="color:var(--mute)"> · ${esc(x.town)} · ${x.d.toFixed(1)} mi away</small>`:""}${x.note?`<p>${esc(x.note)}</p>`:""}<div>${skillsOf(x).map(k=>`<span class="sk">${esc(k)}</span>`).join("")}</div><div class="when">${CLOCK}<span>Best: ${esc(whenOf(x))}</span></div>${x.id===selSpot&&fuelOn?(f=>f?`<button class="fnear" data-fs="${esc(f.s.id)}">${PUMP}<span>Cheapest ${FUEL_NAME[fuelKind].toLowerCase()} near: ${esc(f.s.b||f.s.n)} ${ppl(f.p)} · ${f.d.toFixed(1)} mi</span></button>`:"")(fuelNear(x.lat,x.lon)):""}<p style="font-size:13px">${esc(by)}</p>
           <span class="mine"><a href="${mapsLink(x.pc||(x.lat+","+x.lon))}" target="_blank" rel="noopener">Open in Maps</a>${x.mine?`<button data-spe="${esc(x.id)}">Edit</button>`:""}</span></span></div>`}).join("")
       +(list.length?"":`<div class="empty">${sel?"No spots within 10 miles yet. Tap <b>Share a spot</b> to add one.":"No spots at this level yet."}</div>`);
   }else{
@@ -846,6 +874,7 @@ function renderList(){
 $("body").addEventListener("click",e=>{
   const sl=e.target.closest("[data-sl]");if(sl){sLevel=sl.dataset.sl;selSpot=-1;renderList();syncMap();return}
   if(e.target.closest("a"))return;
+  const fs=e.target.closest("[data-fs]");if(fs){openFuel(fs.dataset.fs);return}
   const spe=e.target.closest("[data-spe]");if(spe){openSpEd(allSpots().find(x=>x.id===spe.dataset.spe));return}
   const sp=e.target.closest("[data-sp]");if(sp){focusSpot(sp.dataset.sp);return}
   const f=e.target.closest("[data-f],[data-m]");if(f){if(f.dataset.m){rMine=!rMine}else{rLevel=f.dataset.f;if(!rLevel)rMine=false}renderList();return}
@@ -1156,6 +1185,54 @@ function localDb(){
     if(first){first=false;if(tab==="spots")fitSpots();else{const m=myArea();if(m)fitTo(circBounds(+m.lat,+m.lon,m.miles*MI));else if(areas.length)fitAll()}}
   },()=>{clearTimeout(timer);$("sSub").textContent="Couldn't load right now."});
 })();
+/* ---------- petrol prices: every UK station reports to the government's Fuel Finder by law.
+   A job in this repo (scripts/fuel-prices.mjs) saves the stations near Bloxham every 3 hours. ---------- */
+const FUEL_URL="https://raw.githubusercontent.com/chrisalex88/instructor-miles/fuel-data/prices.json";
+const FUEL_NAME={E10:"Petrol",E5:"Super petrol",B7:"Diesel",SDV:"Super diesel"},PUMP='<svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8l3 0 3 3v7a1.5 1.5 0 0 1-3 0v-3h-3"/></svg>';
+let fuelOn=false,fuelKind=localStorage.getItem("fuelKind")||"E10",fuel=null,fuelAt=0,fuelMarks=new Map(),fuelSel=null;
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/6e4);return m<60?`${Math.max(m,1)} min ago`:m<2880?`${Math.round(m/60)} hours ago`:`${Math.round(m/1440)} days ago`};
+const ppl=p=>(+p).toFixed(1)+"p";
+async function loadFuel(force){
+  if(fuel&&!force&&Date.now()-fuelAt<30*6e4)return fuel;
+  try{const r=await fetch(FUEL_URL+"?t="+Math.floor(Date.now()/3e5),{cache:"no-store"});if(!r.ok)throw 0;fuel=await r.json();fuelAt=Date.now()}catch{if(!fuel)throw new Error("offline")}
+  return fuel}
+function fuelNear(lat,lon,k=fuelKind){if(!fuel)return null;let best=null;
+  for(const s of fuel.stations){const p=s.p[k];if(!p)continue;const d=km([lat,lon],[s.la,s.lo])/MI;if(d>5)continue;if(!best||p<best.p||(p===best.p&&d<best.d))best={s,p,d}}return best}
+function paintFuel(){if(!map)return;
+  const list=fuelOn&&fuel?fuel.stations.filter(s=>s.p[fuelKind]):[];
+  const ps=list.map(s=>s.p[fuelKind]).sort((a,b)=>a-b),lo=ps[Math.floor(ps.length*.2)]??0,hi=ps[Math.floor(ps.length*.8)]??999;
+  const keep=new Set(),zoomed=map.getZoom()>=11.5;
+  for(const s of list){keep.add(s.id);let m=fuelMarks.get(s.id);
+    if(!m){const el=document.createElement("button");el.className="fpm";el.addEventListener("click",ev=>{ev.stopPropagation();openFuel(s.id)});
+      m=new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([s.lo,s.la]).addTo(map);fuelMarks.set(s.id,m)}
+    const el=m.getElement(),p=s.p[fuelKind];el.innerHTML=PUMP+ppl(p).slice(0,-1);
+    el.classList.toggle("cheap",p<=lo);el.classList.toggle("dear",p>=hi);el.classList.toggle("on",fuelSel===s.id);
+    el.style.display=zoomed||p<=lo||fuelSel===s.id?"":"none";
+    el.setAttribute("aria-label",`${s.n}, ${FUEL_NAME[fuelKind]} ${ppl(p)} a litre${p<=lo?", one of the cheapest":""}`)}
+  for(const [k,m] of fuelMarks)if(!keep.has(k)){m.remove();fuelMarks.delete(k)}
+  $("fuelAge").textContent=fuel?`Updated ${ago(fuel.updated)} · green = cheapest${zoomed?"":" · zoom in for all"}`:"";
+}
+function openFuel(id){const s=fuel&&fuel.stations.find(x=>x.id===id);if(!s)return;fuelSel=id;paintFuel();
+  const row=k=>s.p[k]?`<div class="${k===fuelKind?"me":""}"><span>${FUEL_NAME[k]}</span><b>${ppl(s.p[k])}</b></div>`:"";
+  const brand=s.b&&!String(s.n).toLowerCase().includes(String(s.b).toLowerCase())?s.b+" · ":"";
+  $("fcard").innerHTML=`<button class="x" aria-label="Close">×</button><h3>${esc(s.n)}</h3><p>${esc(brand)}${esc([s.a,s.t].filter(Boolean).join(", "))} · ${esc(s.pc)}</p>
+    <div class="fprices">${["E10","E5","B7","SDV"].map(row).join("")}</div><p>Price per litre. Last changed ${esc(ago(s.u))}.</p>
+    <a href="${mapsLink(s.pc||(s.la+","+s.lo))}" target="_blank" rel="noopener">Open in Maps</a>`;
+  if(!wide()){openSheet(false);$("fcard").style.bottom=((parseInt($("sheet").style.getPropertyValue("--peek"))||170)+12)+"px"}else $("fcard").style.bottom="";
+  $("fcard").classList.add("on");$("fcard").querySelector(".x").onclick=closeFuel;
+  if(!map)return;if(wide()){goTo(s.la,s.lo);return}
+  const top=$("fcard").getBoundingClientRect().top;map.easeTo({center:[s.lo,s.la],zoom:Math.max(map.getZoom(),13),offset:[0,(150+top)/2-innerHeight/2],duration:still()?0:700})}
+function closeFuel(){fuelSel=null;$("fcard").classList.remove("on");paintFuel()}
+let fuelZoomHooked=false;
+async function setFuel(on){if(map&&!fuelZoomHooked){fuelZoomHooked=true;map.on("zoomend",()=>fuelOn&&paintFuel())}fuelOn=on;$("fuel").setAttribute("aria-pressed",on);$("fuelbar").classList.toggle("on",on);$("mapmsg").style.visibility=on?"hidden":"";if(!on){closeFuel();return}
+  try{hint("Loading petrol prices…",0);await loadFuel(true);$("hint").classList.remove("on");paintFuel();renderList();
+    if(map&&fuel){const b=map.getBounds(),inView=fuel.stations.some(s=>b.contains([s.lo,s.la]));if(!inView)map.easeTo({center:[fuel.centre[1],fuel.centre[0]],zoom:11,duration:still()?0:700})}}
+  catch{hint("Couldn't load petrol prices. Check your internet connection.");setFuel(false)}}
+$("fuel").onclick=()=>setFuel(!fuelOn);
+$("fuelKind").onclick=e=>{const b=e.target.closest("button");if(!b)return;fuelKind=b.dataset.k;localStorage.setItem("fuelKind",fuelKind);
+  $("fuelKind").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));paintFuel();renderList();if(fuelSel)openFuel(fuelSel)};
+$("fuelKind").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.k===fuelKind));
+setInterval(()=>{if(fuelOn&&!document.hidden)loadFuel(true).then(paintFuel).catch(()=>{})},30*6e4);
 }
 </script>
 </body>
