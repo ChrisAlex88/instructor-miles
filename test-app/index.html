@@ -154,7 +154,17 @@ body.blocked nav{display:none}
       <button class="btn quiet" id="endTrial" hidden>Test: end free trial now</button>
       <button class="btn quiet" id="cancel" hidden>Cancel my plan</button>
       <p class="or" id="whoami"></p>
+      <p class="or" id="syncNote"></p>
       <button class="btn quiet" id="signOut">Sign out</button>
+      <button class="btn quiet" id="delOpen" style="color:#d70015">Delete my account</button>
+      <form id="delForm" class="invite" hidden novalidate>
+        <h2>Delete my account</h2>
+        <p>This deletes your account and everything saved in it: miles, diagrams, spots and your plan. It can't be undone.</p>
+        <label class="field">Type your password to confirm<input type="password" id="delPass" autocomplete="current-password"></label>
+        <p class="err" id="delErr"></p>
+        <button class="btn" type="submit" style="background:#d70015">Delete everything</button>
+        <button class="btn quiet" type="button" id="delCancel">Keep my account</button>
+      </form>
       <div class="invite">
         <h2>Invite 3 instructors, get all 3 sections for £9.99</h2>
         <p id="inviteP"></p>
@@ -357,17 +367,22 @@ function localAuth(){
       localStorage.setItem("vanguard.session", email); return pub(email, a);
     },
     async signOut(){ localStorage.removeItem("vanguard.session"); },
-    async reset(){ throw new Error("In test mode we can't send emails. Make a new account instead."); }
+    async reset(){ throw new Error("In test mode we can't send emails. Make a new account instead."); },
+    async deleteAccount(email, pw){
+      const list = all(), a = list[email];
+      if(!a || await hash(pw, a.salt) !== a.hash) throw new Error("That password is wrong.");
+      delete list[email]; localStorage.setItem("vanguard.accounts", JSON.stringify(list)); localStorage.removeItem("vanguard.session");
+    }
   };
 }
 function firebaseAuth(){
   const base = "https://www.gstatic.com/firebasejs/" + FIREBASE_VER + "/";
   let fb;
   const load = async () => fb || (fb = await (async () => {
-    const app = await import(base + "firebase-app.js"), au = await import(base + "firebase-auth.js");
-    const auth = au.getAuth(app.initializeApp(FIREBASE_CONFIG));
+    const [app, au, fs] = await Promise.all(["app","auth","firestore"].map(n => import(base + "firebase-" + n + ".js")));
+    const a = app.initializeApp(FIREBASE_CONFIG), auth = au.getAuth(a);
     await auth.authStateReady();
-    return {au, auth};
+    return {au, auth, fs, db:fs.getFirestore(a)};
   })());
   const pub = u => u && {uid:u.uid, email:u.email, created:Date.parse(u.metadata.creationTime) || Date.now()};
   const nice = e => new Error({ "auth/email-already-in-use":"There is already an account with this email. Sign in instead.",
@@ -379,9 +394,59 @@ function firebaseAuth(){
     async signUp(email, pw){ const {au, auth} = await load(); try{ return pub((await au.createUserWithEmailAndPassword(auth, email, pw)).user); }catch(e){ throw nice(e); } },
     async signIn(email, pw){ const {au, auth} = await load(); try{ return pub((await au.signInWithEmailAndPassword(auth, email, pw)).user); }catch(e){ throw nice(e); } },
     async signOut(){ const {au, auth} = await load(); await au.signOut(auth); },
-    async reset(email){ const {au, auth} = await load(); try{ await au.sendPasswordResetEmail(auth, email); }catch(e){ throw nice(e); } }
+    async reset(email){ const {au, auth} = await load(); try{ await au.sendPasswordResetEmail(auth, email); }catch(e){ throw nice(e); } },
+    async deleteAccount(email, pw){
+      const {au, auth, fs, db} = await load(), u = auth.currentUser;
+      try{ await au.reauthenticateWithCredential(u, au.EmailAuthProvider.credential(email, pw)); }catch(e){ throw new Error("That password is wrong."); }
+      const docs = await fs.getDocs(fs.collection(db, "users", u.uid, "data"));
+      await Promise.all(docs.docs.map(d => fs.deleteDoc(d.ref)));
+      await au.deleteUser(u);
+    },
+    // Cloud backup: one document per saved item, under users/<uid>/data. Only that user can read or write it (see Firebase rules).
+    async pull(uid){ const {fs, db} = await load(); const out = {}; (await fs.getDocs(fs.collection(db, "users", uid, "data"))).forEach(d => { out[d.id] = d.data(); }); return out; },
+    async put(uid, id, v, at){ const {fs, db} = await load(); const ref = fs.doc(db, "users", uid, "data", id); return v === null ? fs.deleteDoc(ref) : fs.setDoc(ref, {v, at}); }
   };
 }
+
+// ---- Cloud backup ----
+// Everything the three tools save on the phone is copied to the account, so it is safe if the phone is lost,
+// and it comes back when you sign in on another phone. Only works with real accounts (Firebase).
+const DATA_KEYS = ["instructorMiles.v1", "instructorMiles.v1.mode", "roadboard2", "vit-diagrams", "vit-photo", "lessonRoutes.local.v1", "fuelKind"];
+const USER_KEYS = ["plan", "code", "friends", "trialEnd"];
+const MAX_ITEM = 900000; // Firestore keeps up to about 1 MB per item
+const docId = k => encodeURIComponent(k).replace(/\./g, "%2E");
+let synced = {}, syncTimer = null;
+function cloudKeys(){ return DATA_KEYS.concat(USER_KEYS.map(ukey)); }
+const changedAt = () => { try{ return JSON.parse(localStorage.getItem("vanguard.changed")||"{}"); }catch(_){ return {}; } };
+function syncNote(t){ const n = document.getElementById("syncNote"); if(n) n.textContent = t; }
+async function cloudPull(){
+  if(!FIREBASE_CONFIG || !USER) return;
+  // Someone else's things on this phone: put them away before loading this account.
+  if(localStorage.getItem("vanguard.dataOwner") !== USER.uid){ DATA_KEYS.forEach(k => localStorage.removeItem(k)); localStorage.setItem("vanguard.changed", "{}"); }
+  localStorage.setItem("vanguard.dataOwner", USER.uid);
+  try{
+    const cloud = await Auth.pull(USER.uid), ch = changedAt();
+    for(const k of cloudKeys()){ const c = cloud[docId(k)]; if(c && (!(k in ch) || c.at >= ch[k])) localStorage.setItem(k, c.v); }
+    syncNote("Backed up to your account.");
+  }catch(_){ syncNote("Couldn't reach your backup. Your things are still on this phone."); }
+  synced = {}; cloudKeys().forEach(k => { synced[k] = localStorage.getItem(k); });
+}
+async function cloudPush(){
+  if(!FIREBASE_CONFIG || !USER) return;
+  const uid = USER.uid, ch = changedAt(); let n = 0;
+  for(const k of cloudKeys()){
+    const v = localStorage.getItem(k);
+    if(v === synced[k]) continue;
+    if(v && v.length > MAX_ITEM){ synced[k] = v; continue; } // too big to back up (a very large photo)
+    const at = Date.now(); ch[k] = at;
+    try{ await Auth.put(uid, docId(k), v, at); synced[k] = v; n++; }catch(_){ syncNote("Backup paused: no internet. It will try again."); break; }
+  }
+  localStorage.setItem("vanguard.changed", JSON.stringify(ch));
+  if(n) syncNote("Backed up to your account.");
+}
+function startSync(){ clearInterval(syncTimer); if(FIREBASE_CONFIG) syncTimer = setInterval(cloudPush, 20000); }
+addEventListener("visibilitychange", () => { if(document.hidden) cloudPush(); });
+addEventListener("pagehide", () => cloudPush());
 const Auth = FIREBASE_CONFIG ? firebaseAuth() : localAuth();
 
 // ---- Face ID ----
@@ -413,6 +478,8 @@ function signedOut(){
 async function enter(user, askFace){
   USER = user; localStorage.setItem("vanguard.seen", "1");
   if(askFace && !faceSaved() && await faceAvailable()){ view("vFace"); return; }
+  await cloudPull(); startSync();
+  if(!FIREBASE_CONFIG) syncNote("Test mode: your things are saved on this phone only.");
   document.body.classList.remove("out");
   picked = new Set(getPlan().sections);
   paintNav(); paintDot(); show(fromHash()); gate();
@@ -457,9 +524,24 @@ $("vSignUp").onsubmit = async ev => {
   try{ const u = await Auth.signUp(e, pw); $("upPass").value = ""; enter(u, true); }catch(x){ err.textContent = x.message; }
 };
 $("signOut").onclick = async () => {
+  await cloudPush(); clearInterval(syncTimer);
   try{ await Auth.signOut(); }catch(_){}
   const f = faceSaved(); if(f && USER && f.email === USER.email) localStorage.removeItem("vanguard.faceid");
   signedOut(); paintFace(null); history.replaceState(null, "", location.pathname + location.search);
+};
+$("delOpen").onclick = () => { $("delForm").hidden = false; $("delPass").focus(); };
+$("delCancel").onclick = () => { $("delForm").hidden = true; $("delPass").value = ""; $("delErr").textContent = ""; };
+$("delForm").onsubmit = async ev => {
+  ev.preventDefault(); const err = $("delErr"); err.textContent = "";
+  if(!$("delPass").value){ err.textContent = "Type your password."; return; }
+  try{ await Auth.deleteAccount(USER.email, $("delPass").value); }catch(x){ err.textContent = x.message; return; }
+  clearInterval(syncTimer);
+  // Remove this account's things from the phone too.
+  cloudKeys().forEach(k => localStorage.removeItem(k));
+  ["vanguard.dataOwner", "vanguard.changed", "vanguard.faceid", "vanguard.tab"].forEach(k => localStorage.removeItem(k));
+  $("delPass").value = ""; $("delForm").hidden = true;
+  signedOut(); paintFace(null); view("vSignUp"); $("upErr").textContent = "";
+  history.replaceState(null, "", location.pathname);
 };
 boot();
 // Red dot on Miles while a GPS drive is being tracked (Miles keeps it under this key).
