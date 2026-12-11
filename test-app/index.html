@@ -100,6 +100,11 @@ body.blocked nav{display:none}
 .faceid svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .authview{display:none;flex-direction:column;gap:14px}
 .authview.on{display:flex}
+/* Help and legal links. */
+.helpbtn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;background:var(--glass);color:var(--accent);border:2px solid var(--line)}
+.helpbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.legal{text-align:center;font-size:13px;color:var(--muted)}
+.legal a{color:var(--accent);font-weight:600;text-decoration:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -130,6 +135,7 @@ body.blocked nav{display:none}
       <label class="field">Make a password<input type="password" id="upPass" autocomplete="new-password" minlength="8" required></label>
       <p class="or" style="text-align:left">At least 8 letters or numbers.</p>
       <p class="err" id="upErr"></p>
+      <p class="legal">By starting you agree to our <a href="terms.html" target="_blank" rel="noopener">Terms</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a>.</p>
       <button class="btn" type="submit">Start free trial</button>
       <button type="button" class="btn quiet" id="toIn">I have an account. Sign in</button>
     </form>
@@ -139,6 +145,7 @@ body.blocked nav{display:none}
       <button class="btn faceid" id="faceYes"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9v1M15 9v1M12 9v4h-1M9.5 16a4 4 0 0 0 5 0"/></svg> Yes, use Face ID</button>
       <button class="btn quiet" id="faceNo">Not now</button>
     </div>
+    <p class="legal"><a href="help.html" target="_blank" rel="noopener">Help</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms</a></p>
   </div>
 </section>
 <main id="frames">
@@ -165,6 +172,8 @@ body.blocked nav{display:none}
         <button class="btn" type="submit" style="background:#d70015">Delete everything</button>
         <button class="btn quiet" type="button" id="delCancel">Keep my account</button>
       </form>
+      <a class="btn helpbtn" href="help.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4"/><circle cx="12" cy="17" r=".6"/></svg>Help and contact</a>
+      <p class="legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of use</a></p>
       <div class="invite">
         <h2>Invite 3 instructors, get all 3 sections for £9.99</h2>
         <p id="inviteP"></p>
