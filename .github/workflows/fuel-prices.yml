@@ -1,0 +1,29 @@
+name: Petrol prices
+# Every 3 hours: fetch the latest pump prices near the teaching area and save them
+# to the "fuel-data" branch, which the Lesson spots map reads.
+on:
+  schedule:
+    - cron: "20 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-l4pu1d]
+    paths: [scripts/fuel-prices.mjs, .github/workflows/fuel-prices.yml]
+permissions:
+  contents: write
+concurrency: fuel-prices
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node scripts/fuel-prices.mjs /tmp/prices.json
+      - name: Save to fuel-data branch
+        run: |
+          cd /tmp && rm -rf fd && mkdir fd && cd fd && git init -q -b fuel-data
+          cp /tmp/prices.json prices.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.json && git commit -qm "Petrol prices $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fuel-data
