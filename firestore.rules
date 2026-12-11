@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each instructor can only read and write their own backup.
+    match /users/{uid}/data/{item} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
