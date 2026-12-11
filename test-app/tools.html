@@ -405,6 +405,9 @@ function rq(cx,cy,k,x,y){const m=[[x,y],[-y,x],[-x,-y],[y,-x]][((k%4)+4)%4];retu
 function inArm(cx,cy,k,fn){ctx.save();ctx.translate(cx,cy);ctx.rotate(k*90*D);ctx.translate(-cx,-cy);fn();ctx.restore()}
 function armRects(cx,cy,a,b,len=900){return[{r:[cx-a,cy,a+b,len]},{r:[cx-len,cy-a,len,a+b]},{r:[cx-b,cy-len,a+b,len]},{r:[cx,cy-b,len,a+b]}]}
 
+/* Give-way lines that follow the roundabout's curve across an entry of width a (south arm, before rotation). */
+function gwArc(cx,cy,R,a){ctx.save();ctx.strokeStyle=C.line;ctx.lineWidth=5;ctx.setLineDash([14,10]);ctx.lineCap="butt";
+  for(const r of[R,R+12]){ctx.beginPath();ctx.arc(cx,cy,r,90*D,Math.acos(-a/r));ctx.stroke()}ctx.restore()}
 /* ---- generic roundabout ---- */
 function rbt(o){
   const{cx,cy,R,isl,lanes,lw,arms=[0,1,2,3],spiral=false,arrows}=o;const a=o.inL*lw,b=o.outL*lw;
@@ -421,11 +424,13 @@ function rbt(o){
   for(const k of arms)inArm(cx,cy,k,()=>{
     const gy=cy+Math.sqrt(Math.max(0,R*R-a*a))+6;
     // centre line between in and out
-    solid(cx,gy+8,cx,gy+120,4);dash(cx,gy+130,cx,cy+700);
-    for(let i=1;i<o.inL;i++)dash(cx-a+i*lw,gy+10,cx-a+i*lw,cy+700,[22,18]);
-    for(let i=1;i<o.outL;i++)dash(cx+i*lw,gy+10,cx+i*lw,cy+700,[22,18]);
-    gw(cx-a,gy,cx,gy,0,12);
-    if(arrows)arrows.forEach((t,i)=>arrowMark(cx-a+lw*(i+.5),gy+80,0,t));
+    // UK style: the give-way lines follow the curve of the roundabout, so every entry lane gets the same view to the right
+    const gy0=cy+R+20,gyx=x=>cy+Math.sqrt(Math.max(0,(R+12)*(R+12)-x*x))+6;
+    solid(cx,gy0,cx,gy0+112,4);dash(cx,gy0+122,cx,cy+700);
+    for(let i=1;i<o.inL;i++)dash(cx-a+i*lw,gyx(-a+i*lw),cx-a+i*lw,cy+700,[22,18]);
+    for(let i=1;i<o.outL;i++)dash(cx+i*lw,gy0,cx+i*lw,cy+700,[22,18]);
+    gwArc(cx,cy,R,a);
+    if(arrows)arrows.forEach((t,i)=>arrowMark(cx-a+lw*(i+.5),gy0+80,0,t));
   });
 }
 /* route through a roundabout from arm `from` lane i (0 = nearside) to exit n quarter-turns later, lane j (0 = nearside) */
@@ -506,7 +511,7 @@ const SCENES=[
 {id:"mini",group:"Roundabouts",name:"Mini-roundabout",
  draw(){ground();rbt(MINI);ctx.fillStyle=C.line;ctx.beginPath();ctx.arc(500,350,38,0,7);ctx.fill();ctx.strokeStyle="rgba(0,0,0,.15)";ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle=C.road;for(let k=0;k<3;k++){const a=k*120*D-90*D;head(500+18*Math.cos(a),350+18*Math.sin(a),a+90*D,9)}},
- items:[["learner",455,620,0],["car",760,395,-90],["car",545,90,180]],
+ items:[["learner",455,635,0],["car",760,395,-90],["car",545,90,180]],
  routes:()=>[{color:"#e0262b",label:"Right turn",use:"learner",segs:rbtRoute(MINI,0,0,3,0,{ri:72,re:72})},{color:"#1e5bd6",label:"Ahead from the right",item:"car",segs:rbtRoute(MINI,3,0,2,0,{ri:72,re:72})}],
  brief:{points:["Slow down and give way to traffic from your right, but keep moving if it's clear.","You must go round the central marking, not over it (unless your vehicle is too big).","There's less time to signal: you may not be able to signal left as you leave.","Give way to oncoming vehicles turning right, and watch for U-turns.","Make sure vehicles on the roundabout are leaving before you join."],
   ask:["A car opposite is waiting to turn right. Who goes first?","Why might it be hard to signal left as you leave?"],
@@ -524,28 +529,28 @@ const SCENES=[
   faults:["Not responding correctly to road markings","Ineffective observations"],ref:"Highway Code rules 188–190."}},
 {id:"roundabout",group:"Roundabouts",name:"Single-lane roundabout",
  draw(){ground();rbt(R1);ctx.save();ctx.strokeStyle="rgba(243,243,238,.8)";ctx.fillStyle="rgba(243,243,238,.9)";ctx.lineWidth=5;for(let k=0;k<4;k++){const a0=k*90*D+20*D,a1=a0+45*D;ctx.beginPath();ctx.arc(500,350,140,a0,a1);ctx.stroke();head(500+140*Math.cos(a1),350+140*Math.sin(a1),a1+90*D,12)}ctx.restore()},
- items:[["learner",455,630,0],["car",600,450,-135],["car",760,395,-90]],
+ items:[["learner",455,645,0],["car",600,450,-135],["car",760,395,-90]],
  routes:()=>[{color:"#2f9d57",label:"1st exit (left)",item:"car",segs:rbtRoute(R1,0,0,1,0)},{color:"#1e5bd6",label:"2nd exit (ahead)",item:"car",segs:rbtRoute(R1,0,0,2,0)},{color:"#e0262b",label:"3rd exit (right)",use:"learner",segs:rbtRoute(R1,0,0,3,0)}],
  brief:{points:["Give priority to traffic from your right, unless signs or markings say otherwise.","Left (1st exit): signal left, approach in the left lane, keep left.","Ahead: no signal on approach; signal left after passing the exit before yours.","Right: signal right on approach, keep right; signal left after passing the exit before yours.","Watch for cyclists and horse riders, who may stay in the left lane while going round."],
   ask:["Which signals do you need for the third exit, and when?","Where will you look as you approach?"],
   faults:["Ineffective observation on approach","Not using mirrors before changing direction (DVSA top 10)"],ref:"Highway Code rules 184–187."}},
 {id:"two-lane",group:"Roundabouts",name:"Two-lane roundabout",
  draw(){ground();rbt(R2)},
- items:[["learner",469,640,0],["car",407,640,0],["car",700,520,-120]],
+ items:[["learner",469,655,0],["car",407,655,0],["car",700,520,-120]],
  routes:()=>[{color:"#2f9d57",label:"Left lane: 1st exit",use:"car",segs:rbtRoute(R2,0,0,1,0)},{color:"#f2a41a",label:"Left lane: ahead",item:"car",segs:rbtRoute(R2,0,0,2,0)},{color:"#1e5bd6",label:"Right lane: ahead",item:"car",segs:rbtRoute(R2,0,1,2,1)},{color:"#e0262b",label:"Right lane: 3rd exit",use:"learner",segs:rbtRoute(R2,0,1,3,0)}],
  brief:{points:["Read the signs and lane arrows early and pick your lane before the give-way line.","Left lane here: left or ahead. Right lane: ahead or right.","Stay in your lane as you go round. Ahead in the right lane means traffic may be on your left.","Before moving out to your exit, check your left mirror and blind spot.","Signal left after passing the exit before yours."],
   ask:["Which lane will you choose for the second exit, and why?","Who might be alongside you as you leave from the inside lane?"],
   faults:["Wrong lane or changing lanes on the roundabout","Not checking mirrors before leaving"],ref:"Highway Code rules 184–187."}},
 {id:"three-lane",group:"Roundabouts",name:"Three-lane roundabout",
  draw(){ground();rbt(R3)},
- items:[["learner",474,650,0],["car",370,650,0],["lorry",640,560,-115]],
+ items:[["learner",474,665,0],["car",370,665,0],["lorry",640,560,-115]],
  routes:()=>[{color:"#2f9d57",label:"Lane 1: left",use:"car",segs:rbtRoute(R3,0,0,1,0)},{color:"#f2a41a",label:"Lane 2: ahead",item:"car",segs:rbtRoute(R3,0,1,2,0)},{color:"#e0262b",label:"Lane 3: right",use:"learner",segs:rbtRoute(R3,0,2,3,0)}],
  brief:{points:["Large roundabouts often have lane arrows and signs showing which lane goes where: follow them, not habit.","Lane 1 for the first exit, lane 2 for ahead, lane 3 for right (check the signs at this one).","Keep to your lane all the way round. Lorries may need more than one lane.","Look well ahead for traffic lights on the roundabout itself.","Leave by checking your left mirror and blind spot, then signal left."],
   ask:["What does the lane arrow in lane 2 tell you?","The lorry is using two lanes. What will you do?"],
   faults:["Wrong lane choice","Poor positioning on the roundabout (DVSA top 10)"],ref:"Highway Code rules 184–187."}},
 {id:"spiral",group:"Roundabouts",name:"Spiral roundabout",
  draw(){ground();rbt(RS);text("SPIRAL",500,350,18,"rgba(255,255,255,.5)")},
- items:[["learner",469,640,0],["car",407,640,0],["car",720,480,-115]],
+ items:[["learner",469,655,0],["car",407,655,0],["car",720,480,-115]],
  routes:()=>[{color:"#2f9d57",label:"Left lane: 1st exit",use:"car",segs:rbtRoute(RS,0,0,1,0)},{color:"#f2a41a",label:"Left lane: ahead",item:"car",segs:rbtRoute(RS,0,0,2,0)},{color:"#e0262b",label:"Right lane: right (spirals out)",use:"learner",segs:rbtRoute(RS,0,1,3,0,{spiralAll:false})},{color:"#1e5bd6",label:"Right lane: ahead",item:"car",segs:rbtRoute(RS,0,1,2,0)}],
  brief:{points:["Choose your lane on approach using the signs and arrows: the lane decides your exit.","The lane markings spiral outwards. Follow your lane and it leads you to the outside, ready to exit.","You shouldn't need to change lanes on the roundabout. If you must, check mirrors and blind spot first.","Watch for drivers from the inner lane merging, and for cars in the outer lane leaving across you.","Signal left once you've passed the exit before yours."],
   ask:["Your lane is curving to the outside. What does that mean you need to do next?","Where are you most likely to meet someone changing lanes?"],
@@ -683,7 +688,7 @@ SCENES.unshift({id:"photo",group:"Your own",name:"My photo or map",
    Traffic lights follow timed cycles (scene.cycles: [item index, [[time, state]...]]; states 0 red, 1 red+amber, 2 green, 3 amber). */
 function rbtGw(o,from,i){const a=o.inL*o.lw,xi=-a+o.lw*(i+.5);const[x,y]=rq(o.cx,o.cy,from,xi,Math.sqrt(Math.max(0,o.R*o.R-xi*xi)));return{x,y,r:360,inner:115,rb:{cx:o.cx,cy:o.cy,R:o.R}}}
 function rbtR(o,from,i,n,j,opt={}){const seg=rbtRoute(o,from,i,n,j,opt)[0].p;if(opt.nogw)return[{p:seg}];
-  const a=o.inL*o.lw,xi=-a+o.lw*(i+.5),sy=o.R+52;const stop=rq(o.cx,o.cy,from,xi,sy);
+  const a=o.inL*o.lw,xi=-a+o.lw*(i+.5),sy=Math.sqrt(Math.max(0,(o.R+12)*(o.R+12)-xi*xi))+50;const stop=rq(o.cx,o.cy,from,xi,sy);
   return[{p:[seg[0],stop]},{gw:rbtGw(o,from,i)},{p:[stop,...seg.slice(2)]}]}
 function bend(f0,f1,off){const out=[];for(let f=f0;f<=f1+1e-6;f+=.015){const a=along(BEND,Math.min(1,f),typeof off==="function"?off(f):off);out.push([a.x,a.y])}return out}
 const OVR={
@@ -717,7 +722,7 @@ lights:{items:[["learner",470,650,0],["lights",360,505,0],["lights",640,195,180]
   {color:"#1e5bd6",use:"car",segs:[{p:[[60,260],[306,260]]},{gw:{light:3,stop:true}},{p:[[306,260],[1100,260]]}]},
   {color:"#2f9d57",label:"Cyclist waits in the ASL box",use:"cycle",segs:[{gw:{light:1,stop:true}},{p:[[420,512],[418,-60]]}]},
   {color:"#e0262b",label:"You: wait for green, then for the oncoming car",use:"learner",segs:[{p:[[470,650],[470,588]]},{gw:{light:1,stop:true}},{p:[[470,588],[472,440]]},{gw:{x:575,y:280,r:320,inner:150}},{p:[[472,440],[482,388],[515,328],[570,293],[640,290],[1100,290]]}]}]},
-mini:{items:[["learner",455,640,0],["car",760,395,-90],["car",545,60,180]],
+mini:{items:[["learner",455,655,0],["car",760,395,-90],["car",545,60,180]],
  routes:()=>[
   {color:"#1e5bd6",label:"From the right: ahead",use:"car",segs:rbtR(MINI,3,0,2,0,{ri:72,re:72,nogw:true})},
   {color:"#f2a41a",label:"Oncoming: ahead",use:"car",segs:rbtR(MINI,2,0,2,0,{ri:72,re:72})},
@@ -727,26 +732,26 @@ doublemini:{items:[["learner",285,640,0],["car",900,395,-90],["car",715,40,180]]
   {color:"#1e5bd6",label:"Through traffic",use:"car",segs:[{p:[[1100,395],[800,395]]},{gw:{x:670,y:350,r:220,inner:110}},{p:[[800,395],[480,395]]},{gw:{x:330,y:350,r:230,inner:110}},{p:[[480,395],[-100,395]]}]},
   {color:"#f2a41a",label:"From the north: left turn",use:"car",segs:[{p:[[715,-60],[715,190]]},{gw:{x:670,y:350,r:220,inner:110}},{p:[[715,190],[718,262],[742,300],[800,305],[1100,305]]}]},
   {color:"#e0262b",label:"You: right at the first, ahead at the second",use:"learner",segs:[{p:[[285,640],[285,500]]},{gw:{x:330,y:350,r:240,inner:110}},{p:[[285,500],[285,420],[292,362],[312,320],[352,307],[420,305],[500,305]]},{gw:{x:670,y:350,r:220,inner:110}},{p:[[500,305],[620,305],[720,305],[1080,305]]}]}]},
-roundabout:{items:[["learner",455,630,0],["car",760,395,-90]],
+roundabout:{items:[["learner",455,645,0],["car",760,395,-90]],
  routes:()=>[
   {color:"#1e5bd6",label:"Traffic from the right",use:"car",segs:rbtR(R1,3,0,2,0,{nogw:true})},
   {color:"#2f9d57",label:"1st exit (left)",item:"car",segs:rbtR(R1,0,0,1,0)},
   {color:"#f2a41a",label:"2nd exit (ahead)",item:"car",segs:rbtR(R1,0,0,2,0)},
   {color:"#e0262b",label:"You: 3rd exit (right)",use:"learner",segs:rbtR(R1,0,0,3,0)}]},
-"two-lane":{items:[["learner",469,640,0],["car",407,640,0]],
+"two-lane":{items:[["learner",469,655,0],["car",407,655,0]],
  routes:()=>[
   {color:"#1e5bd6",label:"Traffic from the right",item:"car",segs:rbtR(R2,3,0,2,0,{nogw:true})},
   {color:"#2f9d57",label:"Left lane: 1st exit",use:"car",segs:rbtR(R2,0,0,1,0)},
   {color:"#f2a41a",label:"Left lane: ahead",item:"car",segs:rbtR(R2,0,0,2,0)},
   {color:"#7a4fd0",label:"Right lane: ahead",item:"car",segs:rbtR(R2,0,1,2,1)},
   {color:"#e0262b",label:"You: right lane, 3rd exit",use:"learner",segs:rbtR(R2,0,1,3,0)}]},
-"three-lane":{items:[["learner",471,650,0],["car",355,650,0]],
+"three-lane":{items:[["learner",471,665,0],["car",355,665,0]],
  routes:()=>[
   {color:"#1e5bd6",label:"Traffic from the right",item:"car",segs:rbtR(R3,3,1,2,0,{nogw:true})},
   {color:"#2f9d57",label:"Lane 1: left",use:"car",segs:rbtR(R3,0,0,1,0)},
   {color:"#f2a41a",label:"Lane 2: ahead",item:"car",segs:rbtR(R3,0,1,2,0)},
   {color:"#e0262b",label:"You: lane 3, right",use:"learner",segs:rbtR(R3,0,2,3,0)}]},
-spiral:{items:[["learner",469,640,0],["car",407,640,0]],
+spiral:{items:[["learner",469,655,0],["car",407,655,0]],
  routes:()=>[
   {color:"#1e5bd6",label:"Traffic from the right",item:"car",segs:rbtR(RS,3,0,2,0,{nogw:true})},
   {color:"#2f9d57",label:"Left lane: 1st exit",use:"car",segs:rbtR(RS,0,0,1,0)},
