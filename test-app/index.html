@@ -349,7 +349,14 @@ function gate(){
 // ---- Accounts ----
 // Paste the Firebase web config here to use real accounts (free Firebase plan).
 // Left empty, accounts are kept on this phone only (test mode).
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD9Kysb91o4jXuCm18ZcsA1FMrZp61IMW0",
+  authDomain: "vanguard-driving-school.firebaseapp.com",
+  projectId: "vanguard-driving-school",
+  storageBucket: "vanguard-driving-school.firebasestorage.app",
+  messagingSenderId: "535890637337",
+  appId: "1:535890637337:web:0062dc1eaabe44b838f088"
+};
 const FIREBASE_VER = "13.5.0";
 const $ = id => document.getElementById(id);
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
