@@ -995,10 +995,19 @@ function draw(){
   const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;const cw=Math.max(300,Math.round(r.width||1000));
   const PORT=isPort(),want=Math.round(cw*dpr),wantH=Math.round(want*(PORT?W/H:H/W));if(cv.width!==want||cv.height!==wantH){cv.width=want;cv.height=wantH}
   if(PORT){const s=cv.width/H;ctx.setTransform(0,s,-s,0,cv.width,0)}else ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);ctx.setLineDash([]);
-  S.scene.draw();S.strokes.forEach(drawStroke);if(cur)drawStroke(cur);
+  const base=ctx.getTransform();CAM=window.mspslCam?mspslCam():null;if(CAM){ctx.translate(W/2,H/2);ctx.scale(CAM.z,CAM.z);ctx.translate(-CAM.cx,-CAM.cy)}
+  if(CAM&&CAM.z<1)drawSceneWide();else S.scene.draw();S.strokes.forEach(drawStroke);if(cur)drawStroke(cur);
   if(!S.playing)S.items.forEach(drawPath);if(routeDraw)drawPath({path:[{p:routeDraw.p,rev:S.rev}],pc:"#1e5bd6"});
-  S.items.forEach(drawItem);if(window.mspslDraw)mspslDraw();const narrow=PORT||(r.width||1000)<700;if(!narrow||draw.force)drawLegend();legendHtml(narrow);
+  S.items.forEach(drawItem);if(window.mspslDraw)mspslDraw();ctx.setTransform(base);const narrow=PORT||(r.width||1000)<700;if(!narrow||draw.force)drawLegend();legendHtml(narrow);
 }
+// Zoomed out: draw the scene once off screen, then stretch its outer edges so roads and grass carry on past the diagram.
+function drawSceneWide(){const main=ctx,q=Math.max(.5,main.getTransform().a?Math.hypot(main.getTransform().a,main.getTransform().b):1);
+  const oc=drawSceneWide.c||(drawSceneWide.c=document.createElement("canvas"));const ow=Math.round(W*q),oh=Math.round(H*q);if(oc.width!==ow||oc.height!==oh){oc.width=ow;oc.height=oh}
+  const o=oc.getContext("2d");o.setTransform(q,0,0,q,0,0);o.clearRect(0,0,W,H);setCtx(o);try{S.scene.draw()}finally{setCtx(main)}
+  const m=2000,e=2/q;main.save();main.imageSmoothingEnabled=false;
+  main.drawImage(oc,0,0,2,oh,-m,0,m+e,H);main.drawImage(oc,ow-2,0,2,oh,W-e,0,m,H);main.drawImage(oc,0,0,ow,2,0,-m,W,m+e);main.drawImage(oc,0,oh-2,ow,2,0,H-e,W,m);
+  main.drawImage(oc,0,0,2,2,-m,-m,m,m);main.drawImage(oc,ow-2,0,2,2,W,-m,m,m);main.drawImage(oc,0,oh-2,2,2,-m,H,m,m);main.drawImage(oc,ow-2,oh-2,2,2,W,H,m,m);
+  main.restore();main.drawImage(oc,0,0,W,H)}
 function legendHtml(show){const u=$("#legend");if(!u)return;const key=JSON.stringify(S.legend);if(u.dataset.k!==key){u.dataset.k=key;u.innerHTML="";S.legend.forEach(l=>{const i=el("i");i.style.background=l.color;u.append(el("li",{},[i,l.label]))})}u.hidden=!(show&&S.legend.length)}
 
 /* ---------- traffic simulation ----------
@@ -1008,7 +1017,7 @@ function legendHtml(show){const u=$("#legend");if(!u)return;const key=JSON.strin
    - slows smoothly to stop at those points, and pulls away gradually */
 function segLen(p){let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return L}
 const SPEEDS={learner:105,car:120,van:110,bus:95,lorry:90,moto:130,cycle:55,horse:35,ped:42};
-const speedK=()=>S.slow?0.45:(window.mspslOn&&mspslOn()?0.7:1);
+const speedK=()=>S.slow?0.45:(window.mspslK?mspslK():1);
 function prep(it){
   it.sim={i:0,d:0,v:0,t:0,done:false,started:false,atGw:false,dir:null};
   it.segs=it.path.map(sg=>{if(sg.p){const cum=[0];for(let k=1;k<sg.p.length;k++)cum.push(cum[k-1]+Math.hypot(sg.p[k][0]-sg.p[k-1][0],sg.p[k][1]-sg.p[k-1][1]));return{p:sg.p,cum,L:cum[cum.length-1],rev:!!sg.rev,sigs:sg.sigs}}return Object.assign({},sg)});
@@ -1130,7 +1139,9 @@ function examples(){
 }
 
 /* ---------- input ---------- */
-function pt(e){const r=cv.getBoundingClientRect();if(isPort()){const sx=(e.clientX-r.left)*H/r.width,sy=(e.clientY-r.top)*W/r.height;return[sy,H-sx]}return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+let CAM=null;
+function pt(e){const p=pt0(e);return CAM?[(p[0]-W/2)/CAM.z+CAM.cx,(p[1]-H/2)/CAM.z+CAM.cy]:p}
+function pt0(e){const r=cv.getBoundingClientRect();if(isPort()){const sx=(e.clientX-r.left)*H/r.width,sy=(e.clientY-r.top)*W/r.height;return[sy,H-sx]}return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
 function hit(x,y){for(let i=S.items.length-1;i>=0;i--){const it=S.items[i];let[w,l]=SIZES[it.t];let a=it.a;if(it.t==="label"){w=it.lw||100;l=30;a=isPort()?-Math.PI/2:0}
   const dx=x-it.x,dy=y-it.y,c=Math.cos(-a),s=Math.sin(-a);const lx=dx*c-dy*s,ly=dx*s+dy*c;if(Math.abs(lx)<=w/2+12&&Math.abs(ly)<=l/2+12)return it}return null}
 function pathEnd(it){if(!it.path)return null;for(let k=it.path.length-1;k>=0;k--)if(it.path[k].p){const p=it.path[k].p;return p[p.length-1]}return null}
@@ -1357,6 +1368,8 @@ const STEPS=[
  {k:"L",n:"Look",c:"#28a745"}];
 const on=()=>!!store.mspsl;
 window.mspslOn=on;
+// While the learner is going through the five steps it slows right down, so each bubble can be read.
+window.mspslK=()=>{if(!on())return 1;const it=learner(),mk=it&&it.mspsl;const d=it?driven(it):null;return mk&&d!=null&&d>mk.ds[0]-30&&d<mk.ds[4]+10?0.38:0.7};
 const learner=()=>S.items.find(i=>i.t==="learner"&&i.path&&i.path.some(g=>g.p))||S.items.find(i=>i.t!=="ped"&&i.path&&i.path.some(g=>g.p));
 // The route as one line, with the distance along it at each point.
 function flat(it){const pts=[];it.path.forEach(g=>{if(g.p)g.p.forEach(pt=>{const l=pts[pts.length-1];if(!l||l[0]!==pt[0]||l[1]!==pt[1])pts.push(pt)})});
@@ -1383,12 +1396,12 @@ function tip(i,dir){const side=dir>0?"right":dir<0?"left":"";
 // Distance the learner has driven along its route during Play.
 function driven(it){if(!it.sim||!it.segs)return null;let d=0;for(let k=0;k<it.sim.i&&k<it.segs.length;k++)if(it.segs[k].p)d+=it.segs[k].L;const g=it.segs[it.sim.i];if(g&&g.p)d+=it.sim.d;return d}
 function M(){const m=ctx.getTransform();return{pt:(x,y)=>{const r=m.transformPoint(new DOMPoint(x,y));return[r.x,r.y]},k:Math.hypot(m.a,m.b)}}
-function bubble(x,y,k,st,text,idx){
+function bubble(x,y,k,st,text,idx,off){
   ctx.save();const f1=Math.round(19*k),f2=Math.round(14*k),pad=12*k;
   ctx.font="800 "+f1+"px Inter,system-ui,sans-serif";const w1=ctx.measureText(st.n).width;
   ctx.font="600 "+f2+"px Inter,system-ui,sans-serif";const w2=ctx.measureText(text).width;
   const w=Math.max(w1+34*k,w2,5*16*k)+pad*2,h=f1+f2+pad*2+18*k;
-  let bx=Math.max(6*k,Math.min(cv.width-w-6*k,x-w/2)),by=y-h-58*k;if(by<6*k)by=y+58*k;by=Math.max(6*k,Math.min(cv.height-h-6*k,by));
+  let bx=Math.max(6*k,Math.min(cv.width-w-6*k,x-w/2)),by=y-h-off;if(by<6*k)by=y+off;by=Math.max(6*k,Math.min(cv.height-h-6*k,by));
   ctx.shadowColor="rgba(0,0,0,.25)";ctx.shadowBlur=16*k;ctx.shadowOffsetY=4*k;ctx.fillStyle="rgba(255,255,255,.96)";rr(bx,by,w,h,16*k);ctx.fill();ctx.shadowColor="transparent";
   ctx.fillStyle=st.c;ctx.beginPath();ctx.arc(bx+pad+10*k,by+pad+f1/2,10*k,0,7);ctx.fill();
   ctx.fillStyle="#fff";ctx.font="800 "+Math.round(12*k)+"px Inter,system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(st.k,bx+pad+10*k,by+pad+f1/2+1);
@@ -1400,11 +1413,17 @@ function bubble(x,y,k,st,text,idx){
 // In the examples the learner starts close to the junction. With MSPSL on, start it (and anyone queued behind it)
 // further back, so there is room for all five steps on the approach.
 window.mspslLead=function(){if(!on())return;const it=S.items.find(i=>i.t==="learner"&&i.demoPath&&i.path&&i.path.some(g=>g.p));if(!it)return;
-  const pl=place(it);if(!pl)return;const lead=Math.round(400-pl.ds[4]);if(lead<30)return;
+  const pl=place(it);if(!pl)return;
   const first=i=>i.path.find(g=>g.p&&g.p.length>1);const f0=first(it);const a=f0.p[0],b=f0.p[1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uy=(b[1]-a[1])/l;
+  const lead=Math.round(Math.min(380-pl.ds[4],300));if(lead<20)return;
   S.items.forEach(o=>{if(!o.demoPath||!o.path||o.t==="ped")return;const g=first(o);if(!g)return;const s0=g.p[0],s1=g.p[1];
     if(o!==it){const ang=Math.atan2(s1[1]-s0[1],s1[0]-s0[0]),dx=s0[0]-a[0],dy=s0[1]-a[1];if(Math.abs(adiff(ang,Math.atan2(uy,ux)))>0.4||Math.abs(dx*uy-dy*ux)>30||dx*ux+dy*uy>5||Math.hypot(dx,dy)>260)return}
     g.p.unshift([Math.round(s0[0]-ux*lead),Math.round(s0[1]-uy*lead)]);if(o.path[0]===g){o.x=g.p[0][0];o.y=g.p[0][1]}delete o.mspsl})};
+// Zoom in on the part of the road where the five steps happen, so the dots and car are big enough to see on a phone.
+// Zoom out so the whole junction and the learner's full approach (with all five steps) are on screen.
+window.mspslCam=function(){if(!on())return null;const it=learner(),mk=marks(it);if(!mk)return null;const f=flat(it);
+  let x0=0,y0=0,x1=W,y1=H;for(let d=0;d<=f.L;d+=10){const p=posAt(f,d);if(d>mk.ds[4]+250)break;x0=Math.min(x0,p.x-60);y0=Math.min(y0,p.y-60);x1=Math.max(x1,p.x+60);y1=Math.max(y1,p.y+60)}
+  const z=Math.max(.55,Math.min(1,W/(x1-x0),H/(y1-y0)));if(z>.97)return null;return{z,cx:(x0+x1)/2,cy:(y0+y1)/2}};
 window.mspslDraw=function(){
   if(!on()||ctx.canvas!==cv)return;const it=learner();const mk=marks(it);if(!mk)return;
   const f=flat(it),T=M(),dpr=window.devicePixelRatio||1,k=Math.max(T.k,dpr*0.9),kb=dpr*(cv.getBoundingClientRect().width<500?0.95:1.1);const d=S.playing||anim?driven(it):null;
@@ -1414,7 +1433,7 @@ window.mspslDraw=function(){
     if(!passed){ctx.fillStyle="#fff";ctx.font="800 "+Math.round(13*k)+"px Inter,system-ui,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(st.k,x,y+1)}
     ctx.globalAlpha=1});
   if(d!=null){let idx=-1;mk.ds.forEach((md,i)=>{if(d>=md-2)idx=i});
-    if(idx>=0&&!(idx===4&&d>mk.ds[4]+230)){const[x,y]=T.pt(it.x,it.y);bubble(x,y,kb,STEPS[idx],tip(idx,mk.dir),idx)}}
+    if(idx>=0&&!(idx===4&&d>mk.ds[4]+230)){const[x,y]=T.pt(it.x,it.y);bubble(x,y,kb,STEPS[idx],tip(idx,mk.dir),idx,SIZES[it.t][1]*0.55*T.k+8*kb)}}
   ctx.restore()};
 // Drag a marker along the route (Move tool, when not playing).
 let dragM=null;
